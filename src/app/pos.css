@@ -16,7 +16,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
   display: flex;
   align-items: center;
 }
-.brand { gap: 10px; font-size: 22px; font-weight: 850; letter-spacing: -.055em; }
+.brand { gap: 10px; font-size: 22px; font-weight: 800; letter-spacing: -.03em; white-space: nowrap; }
 .brand span {
   display: grid;
   place-items: center;

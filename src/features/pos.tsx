@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ChefHat, LayoutGrid, RefreshCw, Soup, WifiOff } from "lucide-react";
+import { ChefHat, LayoutGrid, Martini, RefreshCw, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePos } from "@/hooks/use-pos";
 import { Counter } from "./counter/counter";
@@ -38,7 +38,7 @@ export function Pos({ screen }: { screen: "counter" | "kitchen" }) {
     <>
       <header className="site-header">
         <div className="wrap flex items-center">
-          <div className="brand"><span><Soup aria-hidden strokeWidth={2.2} /></span>라면가게</div>
+          <div className="brand"><span><Martini aria-hidden strokeWidth={2.2} /></span>Persona Bar</div>
           <nav className="nav" aria-label="작업 화면">
             {links.map(({ key, name, href, icon: Icon }) => (
               <Link key={key} href={href} aria-current={key === screen ? "page" : undefined}>

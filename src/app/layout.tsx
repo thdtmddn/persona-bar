@@ -4,8 +4,8 @@ import "./globals.css";
 import "./pos.css";
 
 export const metadata: Metadata = {
-  title: "카운터 · 라면가게",
-  description: "라면가게 동아리의 주문, 조리와 테이블 관리",
+  title: "카운터 · Persona Bar",
+  description: "Persona Bar의 주문, 조리와 테이블 관리",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
