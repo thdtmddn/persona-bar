@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, CupSoda, Send } from "lucide-react";
+import { ArrowLeft, Check, CupSoda, Plus, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { LoadingButton } from "@/components/ui/loading-button";
@@ -80,37 +80,47 @@ export function OrderForm({ table, count, original, busy, offline, mutate, done,
           </div>
           <GuestCount count={draft.length} change={resize} />
         </div>
-        {draft.map((person, index) => (
-          <Card key={index}>
-            <CardContent className="person">
-              <h2>고객 {index + 1}</h2>
-              <div role="group" aria-label={"고객 " + (index + 1) + " 음료"}>
-                <p>음료 <span className="text-primary">필수</span></p>
-                <div className="choices drink-choices">
-                  {menu.ramen.map((item, i) => (
-                    <Button key={item.id} type="button" size="lg" id={i === 0 ? "ramen-" + index : undefined}
-                      aria-pressed={person.ramen === item.id} variant={person.ramen === item.id ? "default" : "outline"}
-                      onClick={() => update(index, { ramen: item.id })}>
-                      <CupSoda />{item.name}
-                    </Button>
-                  ))}
+        {draft.map((person, index) => {
+          const hasLemonSlice = person.topping === "lemon-slice";
+          return (
+            <Card key={index}>
+              <CardContent className="person">
+                <h2>고객 {index + 1}</h2>
+                <div role="group" aria-label={"고객 " + (index + 1) + " 음료"}>
+                  <p>음료 <span className="text-primary">필수</span></p>
+                  <div className="choices drink-choices">
+                    {menu.ramen.map((item, i) => (
+                      <Button key={item.id} type="button" size="lg" id={i === 0 ? "ramen-" + index : undefined}
+                        aria-pressed={person.ramen === item.id} variant={person.ramen === item.id ? "default" : "outline"}
+                        onClick={() => update(index, { ramen: item.id })}>
+                        <CupSoda />{item.name}
+                      </Button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-              <div role="group" aria-label={"고객 " + (index + 1) + " 레몬슬라이스"}>
-                <p>옵션 · 레몬슬라이스</p>
-                <div className="choices option-choices">
-                  {menu.toppings.map((item) => (
-                    <Button type="button" key={item.id} size="lg" variant="outline"
-                      className="aria-pressed:border-primary aria-pressed:bg-primary/5 aria-pressed:text-primary"
-                      aria-pressed={person.topping === item.id} onClick={() => update(index, { topping: item.id })}>
-                      {person.topping === item.id && <Check />}{item.id === "none" ? "넣지 않음" : "넣음"}
+                <div role="group" aria-label={"고객 " + (index + 1) + " 레몬슬라이스"}>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <p className="!mb-0">옵션 · 레몬슬라이스</p>
+                    <span className={hasLemonSlice ? "text-xs font-semibold text-primary" : "text-xs font-medium text-muted-foreground"}>
+                      {hasLemonSlice ? "선택됨" : "미선택"}
+                    </span>
+                  </div>
+                  <div className="choices option-choices">
+                    <Button
+                      type="button"
+                      size="lg"
+                      variant={hasLemonSlice ? "default" : "outline"}
+                      aria-pressed={hasLemonSlice}
+                      onClick={() => update(index, { topping: hasLemonSlice ? "none" : "lemon-slice" })}
+                    >
+                      {hasLemonSlice ? <Check /> : <Plus className="text-muted-foreground" />}넣기
                     </Button>
-                  ))}
+                  </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+              </CardContent>
+            </Card>
+          );
+        })}
         <div className="form-footer">
           <span className="shortcut">Esc 돌아가기 · Ctrl + Enter 보내기</span>
           <LoadingButton type="submit" size="lg" className="min-h-11 min-w-40" disabled={busy || offline}

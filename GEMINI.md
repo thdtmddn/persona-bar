@@ -50,7 +50,7 @@
 - **테이블·인원 제한**: 테이블 `1~8`번(`tableCount = 8`), 주문당 인원 `1~12`명(`maxGuests = 12`).
 - **메뉴 (`src/lib/pos.ts`)**: 고객마다 음료 1개(필수)와 레몬슬라이스 옵션 1개(기본 `none`)가 필요하며 `guestCount === selections.length`여야 합니다. DB 테이블·컬럼/JSON 필드명(`ramen`, `topping`)과 1~8번 테이블 구조는 호환성을 위해 당분간 유지합니다.
   - 음료(`ramen`): `orange-grapefruit-lemon`(오렌지 + 자몽 + 레몬즙), `orange-tea-lemon`(오렌지 + 홍차 + 레몬즙), `grapefruit-lemon`(자몽 + 레몬즙), `orange-lemon`(오렌지 + 레몬즙)
-  - 옵션(`topping`): `none`(레몬슬라이스 없음, 폼 버튼 표시: `넣지 않음`), `lemon-slice`(레몬슬라이스, 폼 버튼 표시: `넣음`)
+  - 옵션(`topping`): `none`(레몬슬라이스 없음, 기본 미선택), `lemon-slice`(레몬슬라이스) — 주문 폼에서는 단일 `[넣기]` 토글 버튼으로 선택(`lemon-slice`)·미선택(`none`)을 전환합니다.
   - 레거시 ID(`yeol`, `sesame`, `green-onion`, `cheese`, `rice-cake`)는 DB 제약 및 `menuName()` 대체 표시로 보존합니다.
 - **주문 상태 전이 (DB 저장 상태)**:
   `pending`(결제 대기) → `awaiting_cook`(조리 대기) → `cooking`(조리 중) → `dining`(식사 중) → `departed`(퇴실)
