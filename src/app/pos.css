@@ -24,7 +24,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
   aspect-ratio: 1;
   border-radius: 12px;
   color: white;
-  background: #ec5025;
+  background: #1b5e43;
 }
 .nav { margin-left: clamp(40px, 5vw, 82px); gap: 30px; }
 .nav a {
@@ -55,7 +55,7 @@ h2, [data-slot=dialog-title], [data-slot=alert-dialog-title] { font-size: 19px; 
   display: grid; place-items: center;
   width: 46px; aspect-ratio: 1;
   flex-shrink: 0;
-  color: var(--primary); background: #ffede5;
+  color: var(--primary); background: #e3f2eb;
   border-radius: 14px;
 }
 .icon-box[data-tone=violet] { color: #7355c5; background: #f1edff; }
@@ -160,7 +160,7 @@ kbd {
   transition: border-color .15s, background-color .15s;
 }
 .seat-main b { font-size: 26px; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.15; }
-.seat-main:not(:disabled):hover, .seat-main:focus-visible { border-color: var(--primary); color: var(--primary); background: #fff5ef; }
+.seat-main:not(:disabled):hover, .seat-main:focus-visible { border-color: var(--primary); color: var(--primary); background: #eef7f2; }
 .room:has(.seat[data-state=dining]) {
   grid-template-rows: repeat(3, minmax(96px, 1fr));
 }
@@ -291,7 +291,7 @@ kbd {
   --popover: #fff;
   --popover-foreground: var(--foreground);
   --background: #fff;
-  --primary: #bb3d20;
+  --primary: #154d37;
   --primary-foreground: #fff;
   --muted: #f4f3f0;
   --muted-foreground: #6b6963;
