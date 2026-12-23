@@ -6,7 +6,7 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 저장소 | [thdtmddn/dongari-noodle](https://github.com/thdtmddn/dongari-noodle) |
+| 저장소 | [thdtmddn/persona-bar](https://github.com/thdtmddn/persona-bar) |
 | 기준 브랜치 및 커밋 | `main`, `a4713d1` (인수인계 문서 작성 전) |
 | 카운터 | `/` — 주문 입력, 결제 확인, 테이블 관리, 결제 내역, 운영 통계 |
 | 주방 | `/kitchen` — 결제된 주문 확인, 조리 시작과 완료 |

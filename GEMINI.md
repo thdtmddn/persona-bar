@@ -10,7 +10,7 @@
 
 동아리 라면가게의 현장 주문, 결제 확인, 주방 조리, 테이블 점유 및 퇴실을 관리하는 POS 웹 앱입니다. 카운터(`/`)와 주방(`/kitchen`)이 동일한 Supabase Cloud PostgreSQL DB를 실시간으로 공유합니다.
 
-- **저장소**: `thdtmddn/dongari-noodle` (`main` 브랜치)
+- **저장소**: `thdtmddn/persona-bar` (`main` 브랜치)
 - **런타임/프레임워크**: Node.js 26, npm, Next.js 16.5.3 (App Router, Turbopack), React 19.3.1, TypeScript(strict)
 - **UI/스타일**: Tailwind CSS v4 (`@tailwindcss/turbopack`), shadcn/ui (`base-nova`, `@base-ui/react`), ReUI, Pretendard, Lucide React, Sonner
 - **데이터/검증/테스트**: `@supabase/supabase-js` v2, Zod v4, `server-only`, Vitest (`tests/pos.test.ts`), Playwright (`tests/pos.spec.ts`)
@@ -95,12 +95,12 @@
 
 ### 인프라 연결 구조
 
-- **GitHub**: `thdtmddn/dongari-noodle` (Public, 기본 브랜치 `main`). `main` 푸시 시 Vercel 프로덕션으로 자동 배포됩니다.
-- **Vercel**: 팀 `thdtmddn` / 프로젝트 `dongari-noodle` (`https://dongari-noodle.vercel.app`, Next.js, Node.js `26.x`).
+- **GitHub**: `thdtmddn/persona-bar` (Public, 기본 브랜치 `main`). `main` 푸시 시 Vercel 프로덕션으로 자동 배포됩니다.
+- **Vercel**: 팀 `thdtmddn` / 프로젝트 `persona-bar` (`https://persona-bar.vercel.app`, Next.js, Node.js `26.x`).
   - **Supabase Marketplace Integration**이 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_*`, `POSTGRES_*` 등 18개 변수를 자동 주입하며, `POS_SERVER_TOKEN`은 수동(`sensitive`)으로 등록되어 있습니다.
   - **환경 변수 타깃 주의**: 현재 모든 환경 변수가 **`production` 타깃에만** 설정되어 있습니다. Preview 배포에서 DB 연결이 필요하면 `preview` 타깃 설정 또는 별도 테스트 DB 연결이 필요합니다.
   - **Deployment Protection(SSO)**: `ssoProtection`이 `all_except_custom_domains`로 활성화되어 있어 `*.vercel.app` 접속 시 Vercel 로그인을 요구할 수 있습니다. 매장 기기에서 로그인 없이 접속하려면 커스텀 도메인 연결 또는 보호 설정 변경을 검토하세요.
-- **Supabase Cloud**: 프로젝트 `dongari-noodle` (`ref: nyothtisfmvmnxuxdvww`, 리전 `ap-south-1`, PostgreSQL 17).
+- **Supabase Cloud**: 프로젝트 `persona-bar` (`ref: nyothtisfmvmnxuxdvww`, 리전 `ap-south-1`, PostgreSQL 17).
   - 로컬 `.env.local`과 Vercel 프로덕션이 **동일한 Supabase 프로젝트**를 바라봅니다.
   - 테이블 구성: `public.pos_orders`(RLS ON), `public.pos_signal`(RLS ON), `pos_private.server_keys`(RLS OFF — `pos_private` 스키마 비노출 + `pos_private.is_server()`가 `security invoker`로 조회). **주의**: 정책 없이 `pos_private.server_keys`에 RLS만 켜면 `is_server()` 조회가 막혀 전체 API가 차단되므로, RLS 적용 시 `is_server()`의 `security definer` 전환 또는 정책 설계를 함께 진행해야 합니다.
 
@@ -134,7 +134,7 @@
   npm.cmd run build
   ```
 - **개발 서버 및 브라우저 탐색**: Windows에서 샌드박스 내부에 띄운 로컬 서버는 브라우저나 후속 명령에서 접근할 수 없으며 Supabase Cloud 네트워크에도 연결되지 않습니다. 개발 서버(`npm.cmd run dev`)를 열어 브라우저로 확인할 때는 샌드박스 외부에서 백그라운드 데몬으로 실행해야 합니다.
-- **빌드 시 `.next` `EPERM` 주의**: 프로젝트가 OneDrive 폴더(`c:\Users\songs\OneDrive\AI-Workspace\dongari-noodle`)에 위치해 있어 `npm.cmd run build` 시 기존 `.next/static/` 삭제 단계에서 `EPERM`이 발생할 수 있습니다(`HANDOFF.md` 참고). 발생 시 실행 중인 `next dev` 프로세스나 OneDrive 동기화 점유 여부를 먼저 확인하세요.
+- **빌드 시 `.next` `EPERM` 주의**: 프로젝트가 OneDrive 폴더(`c:\Users\songs\OneDrive\AI-Workspace\persona-bar`)에 위치해 있어 `npm.cmd run build` 시 기존 `.next/static/` 삭제 단계에서 `EPERM`이 발생할 수 있습니다(`HANDOFF.md` 참고). 발생 시 실행 중인 `next dev` 프로세스나 OneDrive 동기화 점유 여부를 먼저 확인하세요.
 - **검증 기준**:
   - 코드 변경 시 영향 범위에 따라 `lint`, `typecheck`(`next typegen && tsc --noEmit`), `test`(Vitest), `build`를 실행하고, 실행하지 못한 검증은 완료 보고에 사유와 함께 명시합니다.
   - Playwright E2E(`npm.cmd run test:e2e`)는 Chrome을 사용하며 실제 주문 쓰기와 결제 기록 1건을 남깁니다. 반드시 **활성 주문이 없는 별도 테스트 DB**에 연결된 서버 주소를 `$env:POS_E2E_URL`로 지정해 실행하세요.
