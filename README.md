@@ -1,46 +1,119 @@
-# 라면가게 동아리 POS
+# Persona Bar POS
 
-카운터와 주방이 하나의 Supabase Cloud 프로젝트에서 주문 상태를 공유합니다. Next.js App Router, TypeScript, React, Tailwind CSS, shadcn/ui와 ReUI를 사용합니다.
+동아리 음료 바(**Persona Bar**)의 현장 주문 접수, 결제 확인, 주방(제조) 대기열, 테이블 점유 및 퇴실을 실시간으로 관리하기 위해 만든 웹 POS 애플리케이션입니다.
 
-## 실행
+카운터(`/`)와 주방(`/kitchen`)이 하나의 Supabase Cloud PostgreSQL 데이터베이스를 공유하며, 여러 기기(PC·태블릿)에서 주문과 조리 상태를 실시간으로 동기화합니다.
 
-Node.js 26과 npm을 사용합니다. 이 PC에서는 프로젝트 루트의 `.env.local`에 연결 정보를 설정했습니다.
+> 현재 버전은 직원이 현장에서 결제를 확인하면 **결제 사실과 시각만 기록**하는 경량 POS입니다. 가격 계산, PG·카드 결제 연동, 로그인 인증 기능은 포함되어 있지 않으므로 운영 기기만 접근할 수 있는 신뢰된 네트워크에서 사용하세요.
+
+---
+
+## 기술 스택
+
+| 영역 | 사용 기술 |
+| --- | --- |
+| **프레임워크 / 런타임** | Next.js 16.5.3 (App Router, Turbopack), React 19.3.1, TypeScript (strict), Node.js 26 |
+| **UI / 스타일링** | Tailwind CSS v4 (`@tailwindcss/turbopack`), shadcn/ui (`base-nova`, `@base-ui/react`), ReUI, Pretendard, Lucide React, Sonner |
+| **백엔드 / DB / 검증** | Supabase Cloud (PostgreSQL, Realtime, RLS, RPC, 트리거), `@supabase/supabase-js` v2, Zod v4, `server-only` |
+| **테스트 / 품질** | Vitest (단위 테스트), Playwright (E2E 테스트), ESLint |
+
+---
+
+## 메뉴 및 주문 규칙
+
+- **테이블 / 인원**: 테이블 `1~8`번, 주문당 인원 `1~12`명 (테이블당 활성 주문 1건 허용)
+- **음료 (고객당 1개 필수 선택)**:
+  - 오렌지 + 자몽 + 레몬즙 (`orange-grapefruit-lemon`)
+  - 오렌지 + 홍차 + 레몬즙 (`orange-tea-lemon`)
+  - 자몽 + 레몬즙 (`grapefruit-lemon`)
+  - 오렌지 + 레몬즙 (`orange-lemon`)
+- **추가 옵션**: `레몬슬라이스` 넣기 / 없음 토글 (`lemon-slice` / `none`)
+- **주문 상태 흐름**:
+  `결제 대기(pending)` → `조리 대기(awaiting_cook)` → `조리 중(cooking)` → `식사 중(dining)` → `퇴실(departed)`
+
+---
+
+## 실행 및 사용 방법
+
+### 1. 설치 및 개발 서버 실행
 
 ```powershell
 npm ci
 npm run dev
 ```
 
-- [카운터](http://localhost:3000/)에서 테이블을 누르거나 숫자 1~8로 선택합니다. 인원은 1~12명이며 ↑와 ↓로 조절할 수 있습니다.
-- 라면과 토핑을 고른 후 Ctrl+Enter로 전송합니다. Esc로 창을 닫거나 배치도로 돌아갑니다. 결제 전에는 주문과 인원을 변경할 수 있습니다.
-- 결제 완료 버튼은 결제 사실을 기록하며 메뉴별 조리 티켓을 생성합니다. [주방](http://localhost:3000/kitchen)에서 각 라면 메뉴마다 조리 시작과 완료를 처리할 수 있으며, 테이블의 모든 메뉴가 조리 완료되면 식사 중으로 바뀌고 식사 시간이 흐르기 시작합니다. 카운터에서 퇴실을 확인하면 테이블이 비워집니다.
-- 최근 결제 30건과 전체 기록의 구간별 평균을 표시합니다. 각 구간은 종료 시각이 기록됐을 때 집계합니다.
-- 태블릿에서 접속하려면 같은 네트워크에 있는 서버 PC의 주소와 포트를 사용합니다. 앱과 주문 API는 로그인 없이 동작하므로 운영 기기만 접근할 수 있는 네트워크에서 실행하세요.
+> Windows PowerShell 실행 정책으로 `npm.ps1`이 차단된 환경에서는 `npm.cmd`를 사용하세요.
 
-## 클라우드 연결
+### 2. 카운터 (`/`)
 
-현재 연결된 DB에 초기 마이그레이션이 적용되어 있습니다. 새 Supabase 프로젝트를 사용하는 경우 다음 순서로 설정합니다.
+- 테이블 배치도에서 테이블을 클릭하거나 키보드 숫자키 `1`~`8`로 테이블을 선택합니다.
+- 인원(`1~12`명)을 입력(`↑` / `↓` 키 조절 가능)하고 고객별 음료와 레몬슬라이스 옵션을 선택합니다.
+- `Ctrl+Enter`로 주문을 전송하고, `Esc`로 창을 닫거나 테이블 배치도로 돌아갑니다.
+- **결제 대기** 상태에서는 인원과 메뉴를 수정할 수 있습니다.
+- **결제 완료**를 누르면 결제 시각이 기록되고 메뉴별(잔별) 조리 티켓이 생성되어 주방에 전달됩니다.
+- 모든 음료가 완료되어 **식사 중** 상태가 되면 점유 경과 시간이 흐르기 시작하며, **퇴실 처리** 시 테이블이 비워집니다.
+- 상단 대시보드에서 이용 중인 테이블 수, 구간별 평균 시간(`조리 대기 → 완료`, `조리 시작 → 완료`, `조리 대기 → 퇴실`), 최근 결제 내역(최대 30건)을 확인할 수 있습니다.
 
-1. Supabase SQL Editor에서 `supabase/migrations`의 SQL을 시간순으로 실행합니다.
-2. `.env.example`을 `.env.local`로 복사한 뒤 프로젝트 URL과 Publishable Key를 채웁니다. 아래 명령을 한 번 실행하면 서버 토큰이 파일에 저장되고 등록용 해시만 출력됩니다.
+### 3. 주방 (`/kitchen`)
+
+- 결제 완료된 주문의 개별 음료 티켓을 **결제 시각 · 주문 · 항목 순번** 오름차순으로 표시합니다. (`전체`, `조리 대기`, `조리 중` 탭 필터 제공)
+- 각 티켓에서 **조리 시작**과 **조리 완료**를 처리합니다.
+- 첫 음료가 조리 시작되면 해당 테이블이 `조리 중` 상태로 바뀌고, 테이블의 모든 음료가 조리 완료되면 `식사 중` 상태로 자동 전환됩니다.
+- 카운터와 주방 모두 `완료 / 전체` 진행 배지를 함께 표시합니다.
+
+---
+
+## 기술 아키텍처 및 동기화
+
+### 디렉터리 구조
+
+| 경로 | 역할 |
+| --- | --- |
+| `src/app/` | 페이지(`/`, `/kitchen`), 공통 레이아웃, API Route Handler, CSS(`globals.css`, `pos.css`) |
+| `src/features/pos.tsx` | 카운터·주방 공통 클라이언트 진입점, 네비게이션, 연결 상태 표시, 실시간 시계 |
+| `src/features/counter/` | 테이블 배치도, 통계 카드, 주문 상세, 결제·퇴실·결제 내역 팝업, 키보드 단축키 |
+| `src/features/orders/` | 인원 입력(`NumberField`)과 고객별 음료·옵션 선택 폼 |
+| `src/features/kitchen/` | 결제된 주문의 개별 음료 조리 대기열, 상태 필터, 조리 시작·완료 처리 |
+| `src/components/` | `StatusBadge`, `Elapsed`, `Summary` 등 공용 컴포넌트 및 shadcn/ui · ReUI |
+| `src/hooks/use-pos.ts` | 상태 조회, Realtime 구독, 보완 폴링, 변경 요청 직렬화/잠금 |
+| `src/lib/pos.ts` | 메뉴·테이블·인원 상수, 주문/스냅샷 타입, 시간·메뉴명 포맷 함수 |
+| `src/lib/validation.ts` | Zod 입력 검증 스키마 및 허용 상태 전이 규칙 |
+| `src/lib/supabase/server.ts` | `server-only` DB 접근, `respond()` 공통 응답·오류 처리 |
+| `supabase/migrations/` | DB 스키마, 제약, 부분 유일 인덱스, RLS, 트리거, `pos_state()` 통계 RPC |
+
+### 실시간 동기화 및 데이터 무결성
+
+- **DB 단일 진실 공급원**: `usePos()`는 Supabase Realtime(`public.pos_signal`)으로 갱신 신호만 수신하고, 실제 스냅샷은 `GET /api/state`(`Cache-Control: no-store`)로 다시 조회합니다.
+- **응답 순서 보장 및 폴링**: 조회 요청을 Promise 큐로 직렬화해 느린 응답이 최신 상태를 덮어쓰지 않도록 합니다. Realtime 연결 중에는 15초, 연결 끊김 시에는 3초 간격으로 보완 폴링하며 `online`, `pageshow`, `visibilitychange` 이벤트 시 즉시 재조회합니다.
+- **동시성 제어 및 충돌 방지**:
+  - 주문 수정(`PATCH /api/orders/[id]`), 결제(`POST /api/orders/[id]/pay`), 조리 상태 변경(`POST /api/items/[id]/[action]`)에 `If-Match`(`updatedAt`)를 사용해 오래된 요청의 충돌(`409`)을 감지합니다.
+  - 클라이언트 변경 잠금(`lock`, `busy`)으로 중복 클릭을 차단하며, 작성 중인 주문 초안은 백그라운드 스냅샷 갱신과 독립적으로 유지됩니다.
+  - `pos_one_active_table` 부분 유일 인덱스로 테이블당 활성 주문 1건을 보장하고, 결제·조리·퇴실 시각은 DB 트리거가 기록합니다.
+- **서버 토큰 인증**: `POS_SERVER_TOKEN`은 서버 전용(`server-only`)으로만 사용하며, SHA-256 해시를 `pos_private.server_keys`에 저장해 RLS와 `pos_state()` RPC에서 검증합니다.
+
+---
+
+## 클라우드 연결 (새 Supabase 프로젝트 설정)
+
+현재 연결된 DB에는 초기 마이그레이션이 적용되어 있습니다. 새 Supabase 프로젝트를 연결하려면 다음 순서로 설정합니다.
+
+1. Supabase SQL Editor에서 `supabase/migrations`의 SQL 파일을 시간순으로 실행합니다.
+2. `.env.example`을 `.env.local`로 복사하고 `NEXT_PUBLIC_SUPABASE_URL`과 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`를 채웁니다.
+3. 아래 명령을 한 번 실행해 `POS_SERVER_TOKEN`을 `.env.local`에 생성하고, 출력된 64자리 SHA-256 해시를 복사합니다.
 
 ```powershell
 node -e "const c=require('node:crypto'),fs=require('node:fs');const t=c.randomBytes(32).toString('hex');const file='.env.local';const env=fs.readFileSync(file,'utf8');if(!/^POS_SERVER_TOKEN=\r?$/m.test(env))throw Error('Check token field');fs.writeFileSync(file,env.replace(/^POS_SERVER_TOKEN=/m,'POS_SERVER_TOKEN='+t));console.log(c.createHash('sha256').update(t).digest('hex'))"
 ```
 
-3. SQL Editor에서 아래 값에 출력된 해시를 넣고 실행합니다.
+4. Supabase SQL Editor에서 출력된 해시를 등록합니다.
 
 ```sql
 insert into pos_private.server_keys(digest) values ('여기에_64자리_해시');
 ```
 
-4. 서버를 시작하고 `/api/health`에서 `{"ok":true}` 응답을 확인합니다. 서버를 옮길 때는 세 환경 변수를 함께 설정합니다. `POS_SERVER_TOKEN`은 서버 전용이며 브라우저에 노출하거나 Git에 올리지 않습니다.
+5. 서버를 실행한 뒤 `/api/health`에서 `{"ok":true}` 응답을 확인합니다. `POS_SERVER_TOKEN`은 브라우저에 노출하거나 Git에 커밋하지 마세요.
 
-## 구조와 동기화
-
-- `src/app`에 페이지와 API, `src/features`에 카운터·주문·주방 UI, `src/components`에 공통 컴포넌트가 있습니다.
-- `src/lib/supabase/server.ts`에서 주문 API와 DB를 연결합니다. 주문과 점유 세션의 ID는 같습니다. 결제 시 `pos_order_items`에 메뉴별 항목이 생성되고, 주방은 `POST /api/items/[id]/[action]`으로 각 메뉴의 조리 시작·완료를 처리합니다. 모든 메뉴가 완료되면 테이블이 `dining` 상태로 전환됩니다.
-- `src/hooks/use-pos.ts`에서 Supabase Realtime으로 `pos_signal` 변경을 구독하고 `/api/state`를 다시 조회합니다. 연결 중에는 15초, 연결이 끊기면 3초마다 상태를 확인합니다. 주문 입력 초안은 기기에 유지됩니다.
+---
 
 ## 검증
 
@@ -52,7 +125,7 @@ npm run build
 npm start
 ```
 
-Chrome으로 실제 주문을 생성하는 Playwright 테스트는 활성 주문이 없는 별도 테스트용 DB에 연결한 서버에서 실행합니다. 종료 후 결제 기록 한 건이 남습니다.
+Playwright E2E 테스트(`npm run test:e2e`)는 Chrome으로 실제 주문을 생성하고 결제 기록 1건을 남깁니다. 반드시 **활성 주문이 없는 별도 테스트용 DB**에 연결된 서버 주소를 지정해 실행하세요.
 
 ```powershell
 $env:POS_E2E_URL = 'http://127.0.0.1:3000'
