@@ -11,7 +11,7 @@ test("두 브라우저의 주문, 수정, 결제, 조리, 퇴실과 통계", asy
   const initial = await state();
   expect(initial.active).toHaveLength(0);
   expect((await request.get("/api/health")).ok()).toBeTruthy();
-  const body = { tableNumber: 8, guestCount: 1, selections: [{ ramen: "yeol", topping: "none" }] };
+  const body = { tableNumber: 8, guestCount: 1, selections: [{ ramen: "orange-grapefruit-lemon", topping: "none" }] };
   expect((await request.post("/api/orders", { data: { ...body, guestCount: 2 } })).status()).toBe(400);
   expect((await request.post("/api/orders", { data: "x".repeat(65537) })).status()).toBe(413);
   const errors: string[] = [];
@@ -27,10 +27,10 @@ test("두 브라우저의 주문, 수정, 결제, 조리, 퇴실과 통계", asy
   await page.keyboard.press("ArrowDown");
   await button("다음").click();
   await button("보내기").click();
-  await expect(page.getByText("모든 고객의 라면을 선택해 주세요.")).toBeVisible();
-  await button("열라면").first().click();
-  await button("참깨라면").last().click();
-  await button("치즈").last().click();
+  await expect(page.getByText("모든 고객의 음료를 선택해 주세요.")).toBeVisible();
+  await button("오렌지 + 자몽 + 레몬즙").first().click();
+  await button("자몽 + 레몬즙").last().click();
+  await button("넣음").last().click();
   await page.keyboard.press("Control+Enter");
   await expect(button("주문 변경")).toBeVisible({ timeout: 12000 });
   const pending = (await state()).active[0];
@@ -38,8 +38,8 @@ test("두 브라우저의 주문, 수정, 결제, 조리, 퇴실과 통계", asy
   expect((await request.post("/api/orders", { data: body })).status()).toBe(409);
   await expect(kitchen.getByText("조리할 주문이 없습니다")).toBeVisible();
   await button("주문 변경").click();
-  await button("참깨라면").first().click();
-  await button("떡").first().click();
+  await button("오렌지 + 홍차 + 레몬즙").first().click();
+  await button("넣음").first().click();
   await button("변경 내용 보내기").click();
   await expect(button("결제 완료")).toBeVisible({ timeout: 12000 });
   expect((await request.post("/api/orders/" + pending.id + "/pay", {
@@ -51,9 +51,8 @@ test("두 브라우저의 주문, 수정, 결제, 조리, 퇴실과 통계", asy
   await expect(receipt).toHaveAccessibleDescription("주문이 완료되었습니다");
   await expect(receipt).not.toContainText(/고객|테이블|조리 대기/);
   await button("확인").click();
-  await expect(kitchen.getByText("참깨라면").first()).toBeVisible();
-  await expect(kitchen.getByText("+ 떡")).toBeVisible();
-  await expect(kitchen.getByText("+ 치즈")).toBeVisible();
+  await expect(kitchen.getByText("오렌지 + 홍차 + 레몬즙").first()).toBeVisible();
+  await expect(kitchen.getByText("+ 레몬슬라이스")).toHaveCount(2);
   await expect(kitchen.getByText("조리 완료 0 / 2").first()).toBeVisible();
   const paid = (await state()).active[0];
   expect(paid.items).toHaveLength(2);
@@ -83,7 +82,7 @@ test("두 브라우저의 주문, 수정, 결제, 조리, 퇴실과 통계", asy
   await page.reload();
   await button("결제 내역").click();
   await page.locator("summary").first().click();
-  await expect(page.getByText("+ 떡")).toBeVisible();
+  await expect(page.getByText("+ 레몬슬라이스").first()).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const end = await state();

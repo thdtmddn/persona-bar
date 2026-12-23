@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { duration, kitchenTickets, menu, orderProgress, tables, type ActiveOrder } from "../src/lib/pos";
+import { duration, kitchenTickets, menu, menuName, orderProgress, tables, type ActiveOrder } from "../src/lib/pos";
 import { createSchema, editSchema, itemTransitions, transitions } from "../src/lib/validation";
 
-const selection = { ramen: "yeol", topping: "none" };
+const selection = { ramen: "orange-grapefruit-lemon", topping: "none" };
 const body = { guestCount: 1, selections: [selection] };
 
 describe("주문 검증", () => {
@@ -26,6 +26,16 @@ describe("주문 검증", () => {
       expect(editSchema.safeParse({ ...body, selections: [person] }).success).toBe(false);
     }
   });
+  it("메뉴 이름과 레거시 ID 대체 표시를 제공한다", () => {
+    expect(menuName("orange-grapefruit-lemon")).toBe("오렌지 + 자몽 + 레몬즙");
+    expect(menuName("orange-tea-lemon")).toBe("오렌지 + 홍차 + 레몬즙");
+    expect(menuName("grapefruit-lemon")).toBe("자몽 + 레몬즙");
+    expect(menuName("orange-lemon")).toBe("오렌지 + 레몬즙");
+    expect(menuName("lemon-slice")).toBe("레몬슬라이스");
+    expect(menuName("none")).toBe("레몬슬라이스 없음");
+    expect(menuName("yeol")).toBe("열라면");
+    expect(menuName("cheese")).toBe("치즈");
+  });
   it("점유 시간과 통계에 시, 분, 초를 구분한다", () => {
     expect(duration(0)).toBe("0초");
     expect(duration(3599, true)).toBe("59:59");
@@ -40,8 +50,8 @@ describe("메뉴별 주방 주문 및 진행률", () => {
     tableNumber: 1,
     guestCount: 2,
     selections: [
-      { ramen: "yeol", topping: "cheese" },
-      { ramen: "yeol", topping: "cheese" },
+      { ramen: "orange-grapefruit-lemon", topping: "lemon-slice" },
+      { ramen: "orange-grapefruit-lemon", topping: "lemon-slice" },
     ],
     status: "awaiting_cook",
     createdAt: "2026-12-23T01:00:00.000Z",
@@ -53,8 +63,8 @@ describe("메뉴별 주방 주문 및 진행률", () => {
         id: 101,
         orderId: 1,
         itemIndex: 0,
-        ramen: "yeol",
-        topping: "cheese",
+        ramen: "orange-grapefruit-lemon",
+        topping: "lemon-slice",
         status: "awaiting_cook",
         cookingStartedAt: null,
         completedAt: null,
@@ -64,8 +74,8 @@ describe("메뉴별 주방 주문 및 진행률", () => {
         id: 102,
         orderId: 1,
         itemIndex: 1,
-        ramen: "yeol",
-        topping: "cheese",
+        ramen: "orange-grapefruit-lemon",
+        topping: "lemon-slice",
         status: "awaiting_cook",
         cookingStartedAt: null,
         completedAt: null,
@@ -85,8 +95,8 @@ describe("메뉴별 주방 주문 및 진행률", () => {
           id: 202,
           orderId: 1,
           itemIndex: 1,
-          ramen: "yeol",
-          topping: "cheese",
+          ramen: "orange-grapefruit-lemon",
+          topping: "lemon-slice",
           status: "awaiting_cook",
           cookingStartedAt: null,
           completedAt: null,
@@ -96,8 +106,8 @@ describe("메뉴별 주방 주문 및 진행률", () => {
           id: 201,
           orderId: 1,
           itemIndex: 0,
-          ramen: "yeol",
-          topping: "cheese",
+          ramen: "orange-grapefruit-lemon",
+          topping: "lemon-slice",
           status: "awaiting_cook",
           cookingStartedAt: null,
           completedAt: null,
@@ -115,7 +125,7 @@ describe("메뉴별 주방 주문 및 진행률", () => {
           id: 101,
           orderId: 2,
           itemIndex: 0,
-          ramen: "sesame",
+          ramen: "orange-tea-lemon",
           topping: "none",
           status: "completed",
           cookingStartedAt: "2026-12-23T01:03:00.000Z",
@@ -126,8 +136,8 @@ describe("메뉴별 주방 주문 및 진행률", () => {
           id: 102,
           orderId: 2,
           itemIndex: 1,
-          ramen: "yeol",
-          topping: "rice-cake",
+          ramen: "orange-lemon",
+          topping: "lemon-slice",
           status: "cooking",
           cookingStartedAt: "2026-12-23T01:03:30.000Z",
           completedAt: null,

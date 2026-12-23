@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, Send, Soup } from "lucide-react";
+import { ArrowLeft, Check, CupSoda, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { LoadingButton } from "@/components/ui/loading-button";
@@ -51,7 +51,7 @@ export function OrderForm({ table, count, original, busy, offline, mutate, done,
     if (busy || offline || submitting) return;
     const missing = draft.findIndex((person) => !person.ramen);
     if (missing !== -1) {
-      toast.error("모든 고객의 라면을 선택해 주세요.");
+      toast.error("모든 고객의 음료를 선택해 주세요.");
       document.getElementById("ramen-" + missing)?.focus();
       return;
     }
@@ -84,26 +84,26 @@ export function OrderForm({ table, count, original, busy, offline, mutate, done,
           <Card key={index}>
             <CardContent className="person">
               <h2>고객 {index + 1}</h2>
-              <div role="group" aria-label={"고객 " + (index + 1) + " 라면"}>
-                <p>라면 <span className="text-primary">필수</span></p>
-                <div className="choices">
+              <div role="group" aria-label={"고객 " + (index + 1) + " 음료"}>
+                <p>음료 <span className="text-primary">필수</span></p>
+                <div className="choices drink-choices">
                   {menu.ramen.map((item, i) => (
                     <Button key={item.id} type="button" size="lg" id={i === 0 ? "ramen-" + index : undefined}
                       aria-pressed={person.ramen === item.id} variant={person.ramen === item.id ? "default" : "outline"}
                       onClick={() => update(index, { ramen: item.id })}>
-                      <Soup />{item.name}
+                      <CupSoda />{item.name}
                     </Button>
                   ))}
                 </div>
               </div>
-              <div role="group" aria-label={"고객 " + (index + 1) + " 토핑"}>
-                <p>토핑</p>
-                <div className="choices">
+              <div role="group" aria-label={"고객 " + (index + 1) + " 레몬슬라이스"}>
+                <p>옵션 · 레몬슬라이스</p>
+                <div className="choices option-choices">
                   {menu.toppings.map((item) => (
                     <Button type="button" key={item.id} size="lg" variant="outline"
                       className="aria-pressed:border-primary aria-pressed:bg-primary/5 aria-pressed:text-primary"
                       aria-pressed={person.topping === item.id} onClick={() => update(index, { topping: item.id })}>
-                      {person.topping === item.id && <Check />}{item.id === "none" ? "없음" : item.name}
+                      {person.topping === item.id && <Check />}{item.id === "none" ? "넣지 않음" : "넣음"}
                     </Button>
                   ))}
                 </div>

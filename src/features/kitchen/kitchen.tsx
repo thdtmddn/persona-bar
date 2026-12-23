@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, ChefHat, CookingPot, Flame, Soup } from "lucide-react";
+import { Check, ChefHat, Citrus, CookingPot, CupSoda, Droplets, Leaf } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/reui/badge";
 import { IconTile } from "@/components/reui/icon-tile";
@@ -22,6 +22,35 @@ import type { Mutate } from "@/hooks/use-pos";
 
 type QueueFilter = "all" | "awaiting_cook" | "cooking";
 
+const drinkMeta: Record<string, { icon: typeof CupSoda; color: string; ingredients: readonly string[] }> = {
+  "orange-grapefruit-lemon": {
+    icon: Citrus,
+    color: "text-rose-600 dark:text-rose-400",
+    ingredients: ["오렌지", "자몽", "레몬즙"],
+  },
+  "orange-tea-lemon": {
+    icon: Leaf,
+    color: "text-primary",
+    ingredients: ["오렌지", "홍차", "레몬즙"],
+  },
+  "grapefruit-lemon": {
+    icon: Droplets,
+    color: "text-pink-600 dark:text-pink-400",
+    ingredients: ["자몽", "레몬즙"],
+  },
+  "orange-lemon": {
+    icon: CupSoda,
+    color: "text-amber-600 dark:text-amber-400",
+    ingredients: ["오렌지", "레몬즙"],
+  },
+};
+
+const fallbackDrinkMeta = {
+  icon: CupSoda,
+  color: "text-primary",
+  ingredients: [] as readonly string[],
+};
+
 function KitchenTicketCard({
   ticket,
   busy,
@@ -35,6 +64,8 @@ function KitchenTicketCard({
 }) {
   const started = ticket.status === "cooking";
   const hasTopping = ticket.topping !== "none";
+  const meta = drinkMeta[ticket.ramen] ?? fallbackDrinkMeta;
+  const DrinkIcon = meta.icon;
   return (
     <Card
       className={cn(
@@ -67,29 +98,38 @@ function KitchenTicketCard({
             variant="soft"
             size="lg"
             aria-hidden="true"
-            className={ticket.ramen === "yeol" ? "text-primary" : "text-warning-foreground dark:text-warning"}
+            className={meta.color}
           >
-            {ticket.ramen === "yeol" ? <Flame /> : <Soup />}
+            <DrinkIcon />
           </IconTile>
           <div className="min-w-0">
-            <p className="text-xs font-medium text-muted-foreground">라면 메뉴</p>
-            <CardTitle className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+            <p className="text-xs font-medium text-muted-foreground">음료 메뉴</p>
+            <CardTitle className="text-xl leading-snug font-extrabold tracking-tight text-foreground sm:text-2xl">
               {menuName(ticket.ramen)}
             </CardTitle>
+            {meta.ingredients.length > 0 && (
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {meta.ingredients.map((ingredient) => (
+                  <Badge key={ingredient} variant="secondary" radius="full" size="sm">
+                    {ingredient}
+                  </Badge>
+                ))}
+              </div>
+            )}
           </div>
         </div>
         {hasTopping ? (
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/10 px-3.5 py-3 dark:border-primary/30 dark:bg-primary/15">
-            <Badge variant="primary-light" radius="full">추가 토핑</Badge>
-            <strong className="text-xl font-extrabold tracking-tight text-primary sm:text-2xl">
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/25 bg-primary/10 px-3.5 py-3 dark:border-primary/35 dark:bg-primary/15">
+            <Badge variant="primary-light" radius="full">옵션 추가</Badge>
+            <strong className="text-lg font-extrabold tracking-tight text-primary sm:text-xl">
               + {menuName(ticket.topping)}
             </strong>
           </div>
         ) : (
           <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/50 px-3.5 py-3">
-            <Badge variant="outline" radius="full">기본 구성</Badge>
-            <span className="text-lg font-semibold text-muted-foreground sm:text-xl">
-              토핑 없음
+            <Badge variant="outline" radius="full">옵션 없음</Badge>
+            <span className="text-base font-semibold text-muted-foreground sm:text-lg">
+              레몬슬라이스 없음
             </span>
           </div>
         )}
@@ -101,7 +141,7 @@ function KitchenTicketCard({
           disabled={busy}
           loading={loading}
           loadingLabel={started ? "조리 완료 처리 중" : "조리 시작 처리 중"}
-          aria-label={`테이블 ${pad(ticket.tableNumber)} ${menuName(ticket.ramen)} ${hasTopping ? menuName(ticket.topping) + " " : ""}${started ? "조리 완료" : "조리 시작"}`}
+          aria-label={`테이블 ${pad(ticket.tableNumber)} ${menuName(ticket.ramen)} ${hasTopping ? menuName(ticket.topping) + " " : "레몬슬라이스 없음 "}${started ? "조리 완료" : "조리 시작"}`}
           className="min-h-12 w-full text-base font-semibold"
           onClick={() => onAction(ticket)}
         >
@@ -146,18 +186,18 @@ export function Kitchen({ state, busy, mutate }: { state?: Snapshot; busy: boole
         <div>
           <h1>주방 주문</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            메뉴 한 그릇 단위로 주문을 수락하고 조리 완료 처리합니다.
+            음료 한 잔 단위로 주문을 수락하고 조리 완료 처리합니다.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2" aria-label="라면별 남은 수량">
+        <div className="flex flex-wrap items-center gap-2" aria-label="음료별 남은 수량">
           {state
             ? ramenCounts.map((item) => (
-              <Badge key={item.id} variant="outline" radius="full" size="xl" className="gap-1.5 px-3 tabular-nums">
-                <span className="text-muted-foreground">{item.name}</span>
-                <strong className="font-bold text-foreground">{item.count}그릇</strong>
+              <Badge key={item.id} variant={item.count > 0 ? "primary-light" : "outline"} radius="full" size="xl" className="gap-1.5 px-3 tabular-nums">
+                <span className={item.count > 0 ? "text-primary" : "text-muted-foreground"}>{item.name}</span>
+                <strong className={item.count > 0 ? "font-bold text-primary" : "font-bold text-foreground"}>{item.count}잔</strong>
               </Badge>
             ))
-            : menu.ramen.map((item) => <Skeleton key={item.id} className="h-6 w-24 rounded-full" />)}
+            : menu.ramen.map((item) => <Skeleton key={item.id} className="h-6 w-36 rounded-full" />)}
         </div>
       </div>
 

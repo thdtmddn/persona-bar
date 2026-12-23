@@ -68,7 +68,7 @@ export function Summary({ order }: { order: Order | ActiveOrder }) {
             <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
               <strong>{menuName(item.ramen)}</strong>
               <span className="text-sm text-muted-foreground">
-                {item.topping === "none" ? "토핑 없음" : "+ " + menuName(item.topping)}
+                {item.topping === "none" ? "레몬슬라이스 없음" : "+ " + menuName(item.topping)}
               </span>
             </span>
             <ItemStatusBadge status={item.status} />
@@ -83,7 +83,7 @@ export function Summary({ order }: { order: Order | ActiveOrder }) {
         <li className="flex items-center gap-4 py-3" key={index}>
           <span className="text-muted-foreground">고객 {index + 1}</span>
           <strong>{menuName(ramen)}</strong>
-          <span className="ml-auto font-medium">{topping === "none" ? "토핑 없음" : "+ " + menuName(topping)}</span>
+          <span className="ml-auto font-medium">{topping === "none" ? "레몬슬라이스 없음" : "+ " + menuName(topping)}</span>
         </li>
       ))}
     </ol>

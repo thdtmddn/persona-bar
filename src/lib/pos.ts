@@ -3,14 +3,14 @@ export const maxGuests = 12;
 export const tables = Array.from({ length: tableCount }, (_, index) => index + 1);
 export const menu = {
   ramen: [
-    { id: "yeol", name: "열라면" },
-    { id: "sesame", name: "참깨라면" },
+    { id: "orange-grapefruit-lemon", name: "오렌지 + 자몽 + 레몬즙" },
+    { id: "orange-tea-lemon", name: "오렌지 + 홍차 + 레몬즙" },
+    { id: "grapefruit-lemon", name: "자몽 + 레몬즙" },
+    { id: "orange-lemon", name: "오렌지 + 레몬즙" },
   ],
   toppings: [
-    { id: "none", name: "추가 안 함" },
-    { id: "green-onion", name: "파" },
-    { id: "cheese", name: "치즈" },
-    { id: "rice-cake", name: "떡" },
+    { id: "none", name: "레몬슬라이스 없음" },
+    { id: "lemon-slice", name: "레몬슬라이스" },
   ],
 } as const;
 
@@ -111,8 +111,16 @@ export function kitchenTickets(active: ActiveOrder[]): KitchenTicket[] {
     });
 }
 
+const legacyMenuNames: Record<string, string> = {
+  yeol: "열라면",
+  sesame: "참깨라면",
+  "green-onion": "파",
+  cheese: "치즈",
+  "rice-cake": "떡",
+};
+
 export function menuName(id: string) {
-  return [...menu.ramen, ...menu.toppings].find((item) => item.id === id)?.name ?? id;
+  return [...menu.ramen, ...menu.toppings].find((item) => item.id === id)?.name ?? legacyMenuNames[id] ?? id;
 }
 
 export function pad(value: number) {

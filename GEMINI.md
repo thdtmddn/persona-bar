@@ -48,9 +48,10 @@
 ## 3. 도메인 및 주문 업무 규칙
 
 - **테이블·인원 제한**: 테이블 `1~8`번(`tableCount = 8`), 주문당 인원 `1~12`명(`maxGuests = 12`).
-- **메뉴 (`src/lib/pos.ts`)**: 고객마다 라면 1개(필수)와 토핑 1개(기본 `none`)가 필요하며 `guestCount === selections.length`여야 합니다.
-  - 라면: `yeol`(열라면), `sesame`(참깨라면)
-  - 토핑: `none`(추가 안 함, 폼 버튼 표시: `없음`), `green-onion`(파), `cheese`(치즈), `rice-cake`(떡)
+- **메뉴 (`src/lib/pos.ts`)**: 고객마다 음료 1개(필수)와 레몬슬라이스 옵션 1개(기본 `none`)가 필요하며 `guestCount === selections.length`여야 합니다. DB 테이블·컬럼/JSON 필드명(`ramen`, `topping`)과 1~8번 테이블 구조는 호환성을 위해 당분간 유지합니다.
+  - 음료(`ramen`): `orange-grapefruit-lemon`(오렌지 + 자몽 + 레몬즙), `orange-tea-lemon`(오렌지 + 홍차 + 레몬즙), `grapefruit-lemon`(자몽 + 레몬즙), `orange-lemon`(오렌지 + 레몬즙)
+  - 옵션(`topping`): `none`(레몬슬라이스 없음, 폼 버튼 표시: `넣지 않음`), `lemon-slice`(레몬슬라이스, 폼 버튼 표시: `넣음`)
+  - 레거시 ID(`yeol`, `sesame`, `green-onion`, `cheese`, `rice-cake`)는 DB 제약 및 `menuName()` 대체 표시로 보존합니다.
 - **주문 상태 전이 (DB 저장 상태)**:
   `pending`(결제 대기) → `awaiting_cook`(조리 대기) → `cooking`(조리 중) → `dining`(식사 중) → `departed`(퇴실)
   - `empty`(빈 테이블)와 `paid`(결제 내역)는 **표시용 상태**입니다. DB 활성 상태와 구분합니다.
@@ -100,8 +101,8 @@
   - **Supabase Marketplace Integration**이 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_*`, `POSTGRES_*` 등 18개 변수를 자동 주입하며, `POS_SERVER_TOKEN`은 수동(`sensitive`)으로 등록되어 있습니다.
   - **환경 변수 타깃 주의**: 현재 모든 환경 변수가 **`production` 타깃에만** 설정되어 있습니다. Preview 배포에서 DB 연결이 필요하면 `preview` 타깃 설정 또는 별도 테스트 DB 연결이 필요합니다.
   - **Deployment Protection(SSO)**: `ssoProtection`이 `all_except_custom_domains`로 활성화되어 있어 `*.vercel.app` 접속 시 Vercel 로그인을 요구할 수 있습니다. 매장 기기에서 로그인 없이 접속하려면 커스텀 도메인 연결 또는 보호 설정 변경을 검토하세요.
-- **Supabase Cloud**: 프로젝트 `persona-bar` (`ref: nyothtisfmvmnxuxdvww`, 리전 `ap-south-1`, PostgreSQL 17).
-  - 로컬 `.env.local`과 Vercel 프로덕션이 **동일한 Supabase 프로젝트**를 바라봅니다.
+- **Supabase Cloud**: 프로젝트 `persona-bar` (`ref: txddsvmlgfpinfjhrori`, `https://txddsvmlgfpinfjhrori.supabase.co`, 리전 `ap-northeast-2`, PostgreSQL 17).
+  - 로컬 `.env.local`이 위 Supabase 프로젝트(`txddsvmlgfpinfjhrori`)를 바라봅니다. Vercel 프로덕션 환경 변수도 별도로 동일 프로젝트로 동기화해야 합니다.
   - 테이블 구성: `public.pos_orders`(RLS ON), `public.pos_signal`(RLS ON), `pos_private.server_keys`(RLS OFF — `pos_private` 스키마 비노출 + `pos_private.is_server()`가 `security invoker`로 조회). **주의**: 정책 없이 `pos_private.server_keys`에 RLS만 켜면 `is_server()` 조회가 막혀 전체 API가 차단되므로, RLS 적용 시 `is_server()`의 `security definer` 전환 또는 정책 설계를 함께 진행해야 합니다.
 
 ### 환경 변수, 마이그레이션 및 운영 DB 보호
