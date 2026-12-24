@@ -1,3 +1,5 @@
+> 이 프로젝트는 [dongari-noodle](https://github.com/thdtmddn/dongari-noodle)에서 분기되었습니다.
+
 # Persona Bar POS
 
 동아리 음료 바(**Persona Bar**)의 현장 주문 접수, 결제 확인, 주방(제조) 대기열, 테이블 점유 및 퇴실을 실시간으로 관리하기 위해 만든 웹 POS 애플리케이션입니다.
