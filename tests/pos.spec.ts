@@ -109,7 +109,7 @@ test("두 브라우저의 주문, 자동 배정, 자리 이동, 나눠 앉기, �
   // 빈 바의 2명은 1–2번이다.
   await expect(page.getByRole("dialog")).toContainText("예상 좌석 1–2번");
   expect((await request.post(`/api/orders/${a}/pay`, { headers: { "If-Match": pending.updatedAt } })).status()).toBe(409);
-  expect((await request.post(`/api/orders/${a}/pay`, { data: { seats: [13, 1] } })).status()).toBe(400);
+  expect((await request.post(`/api/orders/${a}/pay`, { data: { seats: [21, 1] } })).status()).toBe(400);
   expect((await request.post(`/api/orders/${a}/pay`, { data: { seats: [1] } })).status()).toBe(400);
   await button("결제 완료").click();
   const receipt = page.getByRole("dialog", { name: "결제 완료" });
@@ -197,20 +197,20 @@ test("두 브라우저의 주문, 자동 배정, 자리 이동, 나눠 앉기, �
   expect((await find(c.id))!.seats).toEqual([5, 6, 7, 8, 10, 11, 12]);
   await expect(kitchen.getByText(`#${c.id} · 5–8, 10–12번`).first()).toBeVisible({ timeout: 8000 });
 
-  // 주문 D(4명): 남은 빈자리는 1, 3, 4번의 3석이라 결제할 수 없고 취소한다.
-  const d = await createOrder(4);
+  // 주문 D(12명): 남은 빈자리는 바의 1, 3, 4번과 테이블 8석의 11석이라 결제할 수 없고 취소한다.
+  const d = await createOrder(12);
   const full = await request.post(`/api/orders/${d.id}/pay`, { headers: { "If-Match": d.updatedAt } });
   expect(full.status()).toBe(409);
-  expect((await full.json()).error).toBe("빈자리가 부족합니다. 4석이 필요하지만 3석만 비어 있습니다.");
-  await button(`주문 #${d.id}, 4명, 결제 대기`).click();
-  await expect(page.getByRole("dialog")).toContainText("빈자리 3석 · 4석이 필요합니다");
+  expect((await full.json()).error).toBe("빈자리가 부족합니다. 12석이 필요하지만 11석만 비어 있습니다.");
+  await button(`주문 #${d.id}, 12명, 결제 대기`).click();
+  await expect(page.getByRole("dialog")).toContainText("빈자리 11석 · 12석이 필요합니다");
   await expect(button("결제 완료")).toBeDisabled();
   await button("주문 취소").click();
   await button("취소 처리").click();
   // 창이 열린 동안에는 뒤의 요소가 접근성 트리에서 숨겨지므로, 서버 반영과 창 닫힘을 먼저 기다린다.
   await expect.poll(() => find(d.id), slow).toBeUndefined();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
-  await expect(button(`주문 #${d.id}, 4명, 결제 대기`)).toHaveCount(0);
+  await expect(button(`주문 #${d.id}, 12명, 결제 대기`)).toHaveCount(0);
 
   // A 퇴실
   await seat(2).click();

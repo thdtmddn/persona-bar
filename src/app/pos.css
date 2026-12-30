@@ -91,19 +91,44 @@ kbd {
   border-radius: var(--radius);
   padding: clamp(14px,1.8vw,28px);
 }
-/* ㄷ자 바: 1·6열은 옆 좌석, 4행은 앞줄, 가운데는 카운터에 둘러싸인 조리 공간 */
-.bar {
+/* 바 오른쪽에 T1·T2, 아래에 T3·T4 */
+.floor {
   --gap: 14px;
   --band: 5px;
   --counter: 22px;
   display: grid;
+  grid-template-columns: minmax(0,6fr) minmax(0,2fr);
+  grid-template-areas: "bar side" "front .";
+  gap: calc(var(--gap) * 2);
+  isolation: isolate;
+}
+.side-tables { grid-area: side; display: flex; flex-direction: column; justify-content: space-around; padding-bottom: 12%; }
+.front-tables { grid-area: front; display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: var(--gap); }
+.bar-table[data-layout=front]:first-child { grid-column: 2; }
+.bar-table[data-layout=front]:last-child { grid-column: 5; }
+.bar-table {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  text-align: center;
+  background: #efebdf;
+  border: 1px solid #c6bea8;
+  border-radius: 20px;
+}
+.table-seats { display: grid; gap: var(--gap); grid-auto-rows: clamp(68px, 9vh, 84px); }
+.bar-table[data-layout=side] .table-seats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+/* ㄷ자 바: 1·6열의 1~4행은 옆 좌석, 5행의 2~5열은 앞줄, 가운데는 카운터에 둘러싸인 조리 공간 */
+.bar {
+  grid-area: bar;
+  display: grid;
   grid-template-columns: repeat(6, minmax(0,1fr));
-  grid-template-rows: repeat(4, clamp(84px, 11vh, 108px));
+  grid-template-rows: repeat(5, clamp(76px, 9vh, 96px));
   gap: var(--gap);
 }
 .bar-counter {
   grid-column: 2 / 6;
-  grid-row: 1 / 4;
+  grid-row: 1 / 5;
   display: flex;
   padding: 0 var(--counter) var(--counter);
   background: #dbd4c2;
@@ -145,6 +170,19 @@ kbd {
 .stool[data-join~=down]::before { bottom: calc(var(--gap) / -2 - .5px); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .stool[data-join~=left]::before { left: calc(var(--gap) / -2 - .5px); border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .stool[data-join~=right]::before { right: calc(var(--gap) / -2 - .5px); border-top-right-radius: 0; border-bottom-right-radius: 0; }
+/* 모서리를 건너는 일행 띠 */
+.stool:is([data-join~=down-right], [data-join~=up-right])::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: calc(100% + var(--gap) / 2);
+  width: calc(var(--gap) * 2 + var(--band) * 2);
+  height: calc(var(--gap) + var(--band) * 2);
+  background: color-mix(in srgb, var(--dot) 52%, white);
+  translate: -50% -50%;
+}
+.stool[data-join~=down-right]::after { top: calc(100% + var(--gap) / 2); rotate: 45deg; }
+.stool[data-join~=up-right]::after { top: calc(var(--gap) / -2); rotate: -45deg; }
 .stool-seat {
   position: relative;
   display: flex;
@@ -167,11 +205,11 @@ kbd {
 .stool-order { font-weight: 750; font-variant-numeric: tabular-nums; }
 .stool-seat:not(:disabled):hover, .stool[data-highlight] .stool-seat { border-color: var(--primary); }
 .stool[data-highlight] .stool-seat { border-width: 2.5px; }
-.stool[data-highlight]::before { background: var(--primary); }
+.stool[data-highlight]::before, .stool[data-highlight]::after { background: var(--primary); }
 .stool[data-move=open] .stool-seat { border: 1.5px dashed var(--primary); background: #fff; }
 .stool[data-move=selected] { --surface: #e3f2eb; }
 .stool[data-move=selected] .stool-seat { border: 2.5px solid var(--primary); color: var(--primary); }
-.stool[data-move=selected]::before { background: var(--primary); }
+.stool[data-move=selected]::before, .stool[data-move=selected]::after { background: var(--primary); }
 .stool[data-move=locked] { opacity: .5; }
 .move-bar {
   display: flex;
@@ -243,7 +281,7 @@ kbd {
   .stat .icon-box { width: 36px; }
   .stat svg { width: 19px; }
   .stat p { font-size: 13px; }
-  .bar { --gap: 12px; --counter: 16px; }
+  .floor { --gap: 12px; --counter: 16px; }
   .blueprint { padding: 14px; }
 }
 @media (max-width: 930px) {
@@ -276,7 +314,13 @@ kbd {
   .stat .icon-box { display: none; }
   .bar-card { --card-spacing: 8px; }
   .blueprint { padding: 5px; }
-  .bar { --band-radius: 12px; --gap: 8px; --band: 2.5px; --counter: 8px; grid-template-rows: repeat(4, 76px); }
+  .floor { --band-radius: 12px; --gap: 8px; --band: 2.5px; --counter: 8px; grid-template-columns: repeat(2, minmax(0,1fr)); grid-template-areas: "bar bar" "side side" "front front"; }
+  .bar { grid-template-rows: repeat(5, 68px); }
+  .side-tables { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--gap); padding: 0; }
+  .front-tables { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .bar-table[data-layout=front]:is(:first-child, :last-child) { grid-column: auto; }
+  .bar-table { padding: 6px; border-radius: 14px; }
+  .table-seats { grid-auto-rows: 56px; }
   .bar-counter { border-radius: 0 0 16px 16px; }
   .entrance { font-size: 12px; }
   .entrance svg { display: none; }

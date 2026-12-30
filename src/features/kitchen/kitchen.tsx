@@ -18,7 +18,7 @@ import { ItemStatusBadge, OrderProgressBadge } from "@/components/order-info";
 import {
   kitchenTickets, menu, menuName, pad, timeLabel, type KitchenTicket, type Snapshot,
 } from "@/lib/pos";
-import { seatLabel } from "@/lib/seats";
+import { seatLabel, seatName, tableOf } from "@/lib/seats";
 import type { Mutate } from "@/hooks/use-pos";
 
 type QueueFilter = "all" | "awaiting_cook" | "cooking";
@@ -67,7 +67,8 @@ function KitchenTicketCard({
   const hasTopping = ticket.topping !== "none";
   const meta = drinkMeta[ticket.ramen] ?? fallbackDrinkMeta;
   const DrinkIcon = meta.icon;
-  const seat = ticket.seatNumber === null ? "좌석 미정" : "좌석 " + pad(ticket.seatNumber);
+  const seat = ticket.seatNumber === null ? "좌석 미정"
+    : tableOf(ticket.seatNumber) ? seatName(ticket.seatNumber) : "좌석 " + pad(ticket.seatNumber);
   return (
     <Card
       className={cn(

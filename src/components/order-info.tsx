@@ -4,6 +4,7 @@ import {
   duration, itemStatusNames, menuName, statusNames,
   type ActiveOrder, type ItemStatus, type Order, type Status,
 } from "@/lib/pos";
+import { seatName } from "@/lib/seats";
 
 const variants = {
   empty: "secondary",
@@ -68,7 +69,7 @@ export function Summary({ order }: { order: Order | ActiveOrder }) {
       {rows.map(({ ramen, topping, itemIndex, seat, status }) => (
         <li className="flex items-center gap-3 py-3" key={itemIndex}>
           <span className="text-sm text-muted-foreground tabular-nums">
-            {seat ? "좌석 " + seat : "고객 " + (itemIndex + 1)}
+            {seat ? seatName(seat) : "고객 " + (itemIndex + 1)}
           </span>
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
             <strong>{menuName(ramen)}</strong>

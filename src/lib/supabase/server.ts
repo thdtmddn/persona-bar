@@ -159,6 +159,9 @@ export async function transition(id: string, action: string, version?: string | 
   return { status: to, changedAt: data.updated_at };
 }
 
+// 23505: 같은 좌석, 23P01: 다른 일행이 앉은 테이블, 40P01: 교착
+const isSeatConflict = (code?: string) => code === "23505" || code === "23P01" || code === "40P01";
+
 export async function payOrder(request: Request, id: string) {
   const parsed = paySchema.safeParse(await readBody(request, {}));
   if (!parsed.success) throw new RequestError(400, "좌석 정보를 확인해 주세요.");
@@ -193,7 +196,7 @@ export async function payOrder(request: Request, id: string) {
       .eq("id", key).eq("status", from);
     if (version) query.eq("updated_at", version);
     const { data, error } = await query.select().maybeSingle<Row>();
-    if (error?.code === "23505" || error?.code === "40P01") continue;
+    if (isSeatConflict(error?.code)) continue;
     if (error) throw error;
     if (!data) throw stale();
     return { order: serialize(data), sessionId: data.id };
@@ -210,7 +213,7 @@ export async function moveOrder(request: Request, id: string) {
     .eq("id", orderId(id)).in("status", ["awaiting_cook", "cooking", "dining"])
     .eq("seats", `{${from.join(",")}}`)
     .select("seats").maybeSingle<{ seats: number[] }>();
-  if (error?.code === "23505" || error?.code === "40P01") throw new RequestError(409, "이미 이용 중인 좌석입니다. 다시 선택해 주세요.");
+  if (isSeatConflict(error?.code)) throw new RequestError(409, "이미 이용 중인 좌석입니다. 다시 선택해 주세요.");
   if (error) throw error;
   if (!data) throw new RequestError(409, "다른 화면에서 주문 상태가 변경되었습니다.");
   return { seats: data.seats };

@@ -36,4 +36,4 @@ E2E(`npm run test:e2e`)는 `POS_E2E_URL`이 없으면 건너뛴다. 실제 주�
 - `src/features/orders/order-form.tsx`: 옵션은 `lemon-slice` / `none` 토글 하나로 고정되어 있다.
 - `tests/pos.test.ts`, `tests/pos.spec.ts`: 메뉴명 기대값.
 
-좌석 수를 바꿀 때는 `src/lib/seats.ts`(`seatCount`)와 함께 `src/features/counter/bar.tsx` 및 `src/app/pos.css`의 바 배치, `pos_orders.seats`와 `pos_seats`의 SQL check 제약(새 마이그레이션)도 고쳐야 한다.
+좌석 수를 바꿀 때는 `src/lib/seats.ts`(`barSeatCount`, `tableCount`)와 함께 `src/features/counter/bar.tsx` 및 `src/app/pos.css`의 바·테이블 배치, `pos_orders.seats`와 `pos_seats`의 SQL check 제약 및 테이블 exclusion 제약(새 마이그레이션)도 고쳐야 한다.

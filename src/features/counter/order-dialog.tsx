@@ -48,7 +48,7 @@ function ExpectedSeats({ guests, active }: { guests: number; active: ActiveOrder
     <p className="expected-seats" data-kind={result.kind} role="status">
       {result.kind === "full" ? `빈자리 ${result.free}석 · ${guests}석이 필요합니다`
         : result.kind === "split" ? "붙은 자리가 없습니다 · 예상 " + groupLabels(result.seats).join(", ")
-          : "예상 좌석 " + seatLabel(result.seats)}
+          : "예상 " + placeLabel({ seats: result.seats, tableNumber: null })}
     </p>
   );
 }
@@ -139,6 +139,5 @@ export function Confirm({ open, title, description, dismiss = "취소", action, 
 }
 
 export function splitTitle(seats: number[]) {
-  const labels = groupLabels(seats);
-  return labels.slice(0, -1).join(", ") + "과 " + labels.at(-1) + "으로 나눠 앉습니다";
+  return "나눠 앉습니다: " + groupLabels(seats).join(", ");
 }

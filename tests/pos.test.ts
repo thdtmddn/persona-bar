@@ -45,7 +45,7 @@ describe("좌석 요청 검증", () => {
     expect(paySchema.safeParse({}).success).toBe(true);
     expect(paySchema.safeParse({ seats: [1, 2] }).success).toBe(true);
   });
-  it.each([[[]], [[0]], [[13]], [[1, 1]], [[1.5]], [["1"]], [null]])("결제 좌석 거부 %j", (seats) => {
+  it.each([[[]], [[0]], [[21]], [[1, 1]], [[1.5]], [["1"]], [null]])("결제 좌석 거부 %j", (seats) => {
     expect(paySchema.safeParse({ seats }).success).toBe(false);
   });
   it("이동은 같은 인원의 다른 좌석만 받는다", () => {
@@ -57,7 +57,7 @@ describe("좌석 요청 검증", () => {
       { from: [1, 2], seats: [2, 1] },
       { from: [1, 1], seats: [2, 3] },
       { from: [1, 2], seats: [3, 3] },
-      { from: [1, 2], seats: [12, 13] },
+      { from: [1, 2], seats: [12, 21] },
     ]) {
       expect(moveSchema.safeParse(body).success).toBe(false);
     }

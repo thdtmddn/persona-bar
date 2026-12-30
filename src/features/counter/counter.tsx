@@ -5,7 +5,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { maxGuests, occupiedSeats, type Order, type Snapshot } from "@/lib/pos";
-import { placeLabel } from "@/lib/seats";
+import { blockedSeats, placeLabel } from "@/lib/seats";
 import type { Mutate } from "@/hooks/use-pos";
 import { OrderForm, type OrderFormData } from "../orders/order-form";
 import { GuestCount } from "../orders/guest-count";
@@ -57,8 +57,8 @@ export function Counter({ state, mutate, busy, offline }: {
     } else if (moving.seats.join() !== move.from.join()) {
       setMove({ id: move.id, from: moving.seats, selected: moving.seats });
     } else {
-      const taken = occupiedSeats(state.active.filter((order) => order.id !== move.id));
-      const selected = move.selected.filter((seat) => !taken.includes(seat));
+      const taken = blockedSeats(occupiedSeats(state.active.filter((order) => order.id !== move.id)));
+      const selected = move.selected.filter((seat) => !taken.has(seat));
       if (selected.length !== move.selected.length) setMove({ ...move, selected });
     }
   }
@@ -228,7 +228,7 @@ export function Counter({ state, mutate, busy, offline }: {
 
       <Confirm open={panel?.kind === "depart" && !stale}
         title={current ? `주문 #${current.id} 퇴실 처리할까요?` : ""}
-        description={current ? placeLabel(current) + "이 모두 비워집니다." : ""}
+        description={current ? `일행의 자리(${placeLabel(current)})가 모두 비워집니다.` : ""}
         action="퇴실 처리" busy={busy} disabled={offline} confirm={depart} close={close} />
       <Confirm open={panel?.kind === "cancel" && !stale}
         title={current ? `#${current.id} 주문을 취소할까요?` : ""}
