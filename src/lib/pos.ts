@@ -1,4 +1,5 @@
-export const maxGuests = 12;
+import { tableOf } from "./seats";
+
 export const menu = {
   ramen: [
     { id: "orange-grapefruit-lemon", name: "오렌지 + 자몽 + 레몬즙" },
@@ -14,7 +15,6 @@ export const menu = {
 
 export const statusNames = {
   empty: "비어 있음",
-  pending: "결제 대기",
   awaiting_cook: "조리 대기",
   cooking: "조리 중",
   dining: "식사 중",
@@ -50,7 +50,7 @@ export type KitchenTicket = OrderItem & {
   seatNumber: number | null;
   seats: number[];
   guestCount: number;
-  paidAt: string;
+  confirmedAt: string;
   progress: OrderProgress;
 };
 
@@ -60,17 +60,15 @@ export type Order = {
   seats: number[];
   guestCount: number;
   selections: Selection[];
-  status: Exclude<Status, "empty"> | "paid";
   createdAt: string;
   updatedAt: string;
-  paidAt: string | null;
+  confirmedAt: string;
 };
 export type ActiveOrder = Order & {
   status: Exclude<Status, "empty">;
-  sessionId?: number;
-  cookingStartedAt?: string | null;
-  diningStartedAt?: string | null;
-  items?: OrderItem[];
+  cookingStartedAt: string | null;
+  diningStartedAt: string | null;
+  items: OrderItem[];
 };
 export type Metric = { averageSeconds: number | null; count: number };
 export type Snapshot = {
@@ -83,15 +81,23 @@ export function occupiedSeats(active: ActiveOrder[]): number[] {
   return active.flatMap((order) => order.seats);
 }
 
+// 좌석을 쓸 수 없게 한 주문. shared는 같은 테이블의 옆자리에 앉은 경우다.
+export function seatHolder(active: ActiveOrder[], seat: number): { orderId: number; shared: boolean } | undefined {
+  const sitting = active.find((order) => order.seats.includes(seat));
+  if (sitting) return { orderId: sitting.id, shared: false };
+  const table = tableOf(seat);
+  const neighbor = table ? active.find((order) => order.seats.some((value) => tableOf(value) === table)) : undefined;
+  return neighbor && { orderId: neighbor.id, shared: true };
+}
+
 export function orderProgress(order: Pick<ActiveOrder, "selections" | "items" | "status">): OrderProgress {
-  const total = order.items?.length ? order.items.length : order.selections.length;
+  const total = order.items.length || order.selections.length;
   if (order.status === "dining") {
     return { completed: total, cooking: 0, total };
   }
-  const items = order.items ?? [];
   let completed = 0;
   let cooking = 0;
-  for (const item of items) {
+  for (const item of order.items) {
     if (item.status === "completed") completed += 1;
     else if (item.status === "cooking") cooking += 1;
   }
@@ -100,11 +106,11 @@ export function orderProgress(order: Pick<ActiveOrder, "selections" | "items" | 
 
 export function kitchenTickets(active: ActiveOrder[]): KitchenTicket[] {
   return active
-    .filter((order) => Boolean(order.paidAt) && (order.status === "awaiting_cook" || order.status === "cooking"))
-    .sort((a, b) => Date.parse(a.paidAt!) - Date.parse(b.paidAt!) || a.id - b.id)
+    .filter((order) => order.status === "awaiting_cook" || order.status === "cooking")
+    .sort((a, b) => Date.parse(a.confirmedAt) - Date.parse(b.confirmedAt) || a.id - b.id)
     .flatMap((order) => {
       const progress = orderProgress(order);
-      return (order.items ?? [])
+      return order.items
         .filter((item) => item.status !== "completed")
         .sort((a, b) => a.itemIndex - b.itemIndex)
         .map((item) => ({
@@ -112,7 +118,7 @@ export function kitchenTickets(active: ActiveOrder[]): KitchenTicket[] {
           seatNumber: order.seats[item.itemIndex] ?? null,
           seats: order.seats,
           guestCount: order.guestCount,
-          paidAt: order.paidAt!,
+          confirmedAt: order.confirmedAt,
           progress,
         }));
     });

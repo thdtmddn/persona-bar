@@ -6,11 +6,6 @@ const seatsPerTable = 2;
 export const seatCount = barSeatCount + tableCount * seatsPerTable;
 export const seatNumbers: readonly number[] = Array.from({ length: seatCount }, (_, index) => index + 1);
 
-export type Assignment =
-  | { kind: "together"; seats: number[] }
-  | { kind: "split"; seats: number[] }
-  | { kind: "full"; free: number };
-
 const ascending = (a: number, b: number) => a - b;
 
 export const tableOf = (seat: number) =>
@@ -42,65 +37,6 @@ export function seatGroups(seats: readonly number[]): number[][] {
   return groups;
 }
 
-function* combinations(items: number[], size: number, start = 0): Generator<number[]> {
-  if (size === 0) {
-    yield [];
-    return;
-  }
-  for (let i = start; i <= items.length - size; i += 1) {
-    for (const rest of combinations(items, size - 1, i + 1)) yield [items[i], ...rest];
-  }
-}
-
-// 작을수록 좋은 값: 덩어리 수, -가장 작은 덩어리, 테이블 좌석 수(바 우선), 첫 자리와 끝 자리의 간격,
-// -바에 남는 가장 긴 빈자리
-function score(seats: number[], free: number[]): number[] {
-  const sizes = seatGroups(seats).map((group) => group.length);
-  const remaining = seatGroups(free.filter((seat) => !tableOf(seat) && !seats.includes(seat)));
-  return [
-    sizes.length,
-    -Math.min(...sizes),
-    seats.filter((seat) => tableOf(seat)).length,
-    seats[seats.length - 1] - seats[0],
-    -Math.max(0, ...remaining.map((group) => group.length)),
-  ];
-}
-
-function isBetter(a: number[], b: number[]) {
-  const index = a.findIndex((value, i) => value !== b[i]);
-  return index !== -1 && a[index] < b[index];
-}
-
-export function assignSeats(guests: number, occupied: Iterable<number>): Assignment {
-  const blocked = blockedSeats(occupied);
-  const free = seatNumbers.filter((seat) => !blocked.has(seat));
-  if (free.length < guests) return { kind: "full", free: free.length };
-
-  // 조합은 좌석 번호 사전순으로 나오므로 점수가 같으면 먼저 나온 것을 유지한다.
-  let seats: number[] = [];
-  let best: number[] | undefined;
-  // 바에 붙은 자리가 있으면 그중 하나가 항상 최선이므로, 모든 조합을 비교하지 않는다.
-  const blocks = seatGroups(free.filter((seat) => !tableOf(seat))).flatMap((group) =>
-    group.slice(0, Math.max(0, group.length - guests + 1)).map((_, start) => group.slice(start, start + guests)),
-  );
-  for (const candidate of blocks.length ? blocks : combinations(free, guests)) {
-    const value = score(candidate, free);
-    if (!best || isBetter(value, best)) {
-      seats = candidate;
-      best = value;
-    }
-  }
-  return { kind: seatGroups(seats).length === 1 ? "together" : "split", seats };
-}
-
-// 직원이 확인한 좌석이 모두 비어 있으면 나뉘어 있어도 together로 돌려주고, 하나라도 찼으면 처음부터 다시 계산한다.
-export function choosePaySeats(guests: number, occupied: Iterable<number>, confirmed?: readonly number[]): Assignment {
-  const taken = [...occupied];
-  const blocked = blockedSeats(taken);
-  if (confirmed?.every((seat) => !blocked.has(seat))) return { kind: "together", seats: [...confirmed].sort(ascending) };
-  return assignSeats(guests, taken);
-}
-
 // from[i]는 고객 i의 현재 좌석이다. 유지한 좌석은 그대로 두고, 빠진 고객에게 새 좌석을 번호순으로 준다.
 export function moveSeats(from: readonly number[], to: readonly number[]): number[] {
   const added = to.filter((seat) => !from.includes(seat)).sort(ascending);
@@ -121,6 +57,12 @@ export function seatLabel(seats: readonly number[]): string {
 export function seatName(seat: number): string {
   const table = tableOf(seat);
   return table ? "테이블 T" + table : "좌석 " + seat;
+}
+
+// 손님 한 명이 앉는 자리의 이름. 테이블은 자리까지 구분한다.
+export function guestSeatName(seat: number): string {
+  const table = tableOf(seat);
+  return table ? `T${table} 자리 ${seat - tableSeats(table)[0] + 1}` : "좌석 " + seat;
 }
 
 export function placeLabel(order: { seats: readonly number[]; tableNumber: number | null }): string {

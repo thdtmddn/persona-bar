@@ -15,7 +15,7 @@ type RowActions = {
 function OrderRow({ order, disabled, open, depart }: RowActions & { order: ActiveOrder }) {
   const place = order.seats.length ? placeLabel(order) : undefined;
   const progress = order.status === "awaiting_cook" || order.status === "cooking" ? orderProgress(order) : undefined;
-  const since = order.diningStartedAt ?? order.paidAt ?? order.createdAt;
+  const since = order.diningStartedAt ?? order.confirmedAt;
   return (
     <li className="order-row">
       <button type="button" id={"order-" + order.id} className="status-row" disabled={disabled}
@@ -42,19 +42,8 @@ function OrderRow({ order, disabled, open, depart }: RowActions & { order: Activ
 }
 
 export function OrderList({ state, ...actions }: RowActions & { state?: Snapshot }) {
-  const active = state?.active ?? [];
   const firstSeat = (order: ActiveOrder) => Math.min(...order.seats);
-  const sections = [
-    {
-      title: "결제 대기",
-      orders: active.filter((order) => order.status === "pending")
-        .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id - b.id),
-    },
-    {
-      title: "이용 중",
-      orders: active.filter((order) => order.status !== "pending").sort((a, b) => firstSeat(a) - firstSeat(b)),
-    },
-  ];
+  const orders = [...(state?.active ?? [])].sort((a, b) => firstSeat(a) - firstSeat(b));
   return (
     <Card className="status-panel">
       <CardHeader>
@@ -62,21 +51,16 @@ export function OrderList({ state, ...actions }: RowActions & { state?: Snapshot
           <h2><List />주문 현황</h2>
         </div>
       </CardHeader>
-      <div className="order-sections">
-        {sections.map(({ title, orders }) => (
-          <section key={title} aria-label={title}>
-            <h3>{title}{state && <span>{orders.length}건</span>}</h3>
-            {!state ? (
-              <div className="flex flex-col gap-2 px-4 py-3"><Skeleton className="h-10" /><Skeleton className="h-10" /></div>
-            ) : orders.length ? (
-              <ul className="divide-y">
-                {orders.map((order) => <OrderRow key={order.id} order={order} {...actions} />)}
-              </ul>
-            ) : (
-              <p className="px-4 py-4 text-sm text-muted-foreground">{title} 주문이 없습니다.</p>
-            )}
-          </section>
-        ))}
+      <div className="border-t">
+        {!state ? (
+          <div className="flex flex-col gap-2 px-4 py-3"><Skeleton className="h-10" /><Skeleton className="h-10" /></div>
+        ) : orders.length ? (
+          <ul className="divide-y">
+            {orders.map((order) => <OrderRow key={order.id} order={order} {...actions} />)}
+          </ul>
+        ) : (
+          <p className="px-4 py-4 text-sm text-muted-foreground">이용 중인 주문이 없습니다.</p>
+        )}
       </div>
     </Card>
   );

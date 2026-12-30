@@ -1,8 +1,8 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
-import { maxGuests, menu, type ItemStatus, type OrderItem, type Selection, type Snapshot } from "@/lib/pos";
-import { choosePaySeats, moveSeats, seatCount } from "@/lib/seats";
-import { createSchema, editSchema, itemTransitions, moveSchema, paySchema, transitions } from "@/lib/validation";
+import { menu, type ItemStatus, type OrderItem, type Selection, type Snapshot } from "@/lib/pos";
+import { moveSeats, seatCount } from "@/lib/seats";
+import { createSchema, itemTransitions, moveSchema, transitions } from "@/lib/validation";
 
 interface ItemRow {
   id: number;
@@ -24,8 +24,9 @@ interface Row {
   selections: Selection[];
   created_at: string;
   updated_at: string;
-  status: "pending" | "awaiting_cook" | "cooking" | "dining" | "departed";
+  status: "awaiting_cook" | "cooking" | "dining" | "departed";
   paid_at: string | null;
+  confirmed_at: string;
   cooking_started_at: string | null;
   dining_started_at: string | null;
   items?: ItemRow[];
@@ -48,8 +49,8 @@ function serializeItem(row: ItemRow): OrderItem {
 function serialize(row: Row) {
   return {
     id: row.id, tableNumber: row.table_number, seats: row.seats ?? [], guestCount: row.guest_count,
-    selections: row.selections, createdAt: row.created_at, updatedAt: row.paid_at ?? row.updated_at,
-    status: row.paid_at ? "paid" : "pending", paidAt: row.paid_at,
+    selections: row.selections, createdAt: row.created_at, updatedAt: row.updated_at,
+    confirmedAt: row.confirmed_at,
   };
 }
 
@@ -89,17 +90,14 @@ export async function snapshot(healthOnly = false) {
   const active = data.active.map((row) => ({
     ...serialize(row),
     status: row.status,
-    ...(row.paid_at && {
-      sessionId: row.id,
-      cookingStartedAt: row.cooking_started_at,
-      diningStartedAt: row.dining_started_at,
-      items: (row.items ?? []).map(serializeItem),
-    }),
+    cookingStartedAt: row.cooking_started_at,
+    diningStartedAt: row.dining_started_at,
+    items: (row.items ?? []).map(serializeItem),
   }));
-  return { active, history: data.history.map(serialize), metrics: data.metrics, seatCount, maxGuests, menu };
+  return { active, history: data.history.map(serialize), metrics: data.metrics, seatCount, menu };
 }
 
-async function readBody(request: Request, emptyBody?: object) {
+async function readBody(request: Request) {
   const bytes: Uint8Array[] = [];
   let size = 0;
   if (request.body) {
@@ -115,7 +113,6 @@ async function readBody(request: Request, emptyBody?: object) {
       bytes.push(value);
     }
   }
-  if (!size && emptyBody) return emptyBody;
   try {
     return JSON.parse(Buffer.concat(bytes).toString("utf8"));
   } catch {
@@ -130,30 +127,11 @@ function orderId(value: string) {
   return Number(value);
 }
 
-export async function saveOrder(request: Request, id?: string) {
-  const body = await readBody(request);
-  const parsed = (id ? editSchema : createSchema).safeParse(body);
-  if (!parsed.success) throw new RequestError(400, "인원과 인원별 메뉴를 확인해 주세요.");
-  const values = { guest_count: parsed.data.guestCount, selections: parsed.data.selections };
-  const orders = database().from("pos_orders");
-  const query = id
-    ? orders.update(values).eq("id", orderId(id)).eq("status", "pending")
-    : orders.insert(values);
-  const version = request.headers.get("if-match");
-  if (id && version) query.eq("updated_at", version);
-  const { data, error } = await query.select().maybeSingle<Row>();
-  if (error) throw error;
-  if (!data) throw new RequestError(version ? 409 : 404, "다른 화면에서 주문이 변경되었습니다. 다시 열어 주세요.");
-  return { order: serialize(data) };
-}
-
-export async function transition(id: string, action: string, version?: string | null) {
+export async function transition(id: string, action: string) {
   if (!Object.hasOwn(transitions, action)) throw new RequestError(404, "잘못된 요청입니다.");
   const { from, to } = transitions[action as keyof typeof transitions];
-  const query = database().from("pos_orders").update({ status: to })
-    .eq("id", orderId(id)).eq("status", from);
-  if (version) query.eq("updated_at", version);
-  const { data, error } = await query.select().maybeSingle<Row>();
+  const { data, error } = await database().from("pos_orders").update({ status: to })
+    .eq("id", orderId(id)).eq("status", from).select().maybeSingle<Row>();
   if (error) throw error;
   if (!data) throw new RequestError(409, "다른 화면에서 주문 상태가 변경되었습니다.");
   return { status: to, changedAt: data.updated_at };
@@ -162,49 +140,20 @@ export async function transition(id: string, action: string, version?: string | 
 // 23505: 같은 좌석, 23P01: 다른 일행이 앉은 테이블, 40P01: 교착
 const isSeatConflict = (code?: string) => code === "23505" || code === "23P01" || code === "40P01";
 
-export async function payOrder(request: Request, id: string) {
-  const parsed = paySchema.safeParse(await readBody(request, {}));
-  if (!parsed.success) throw new RequestError(400, "좌석 정보를 확인해 주세요.");
-  const confirmed = parsed.data.seats;
-  const key = orderId(id);
-  const version = request.headers.get("if-match");
-  const { from, to } = transitions.pay;
-  const db = database();
-  const stale = () => new RequestError(version ? 409 : 404, "다른 화면에서 주문 상태가 변경되었습니다.");
-
-  // 저장 중 다른 결제와 좌석이 겹치면 최신 점유 상태로 다시 계산한다.
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const orderQuery = db.from("pos_orders").select().eq("id", key).eq("status", from);
-    if (version) orderQuery.eq("updated_at", version);
-    const [order, occupied] = await Promise.all([
-      orderQuery.maybeSingle<Row>(),
-      db.from("pos_seats").select("seat_number"),
-    ]);
-    if (order.error) throw order.error;
-    if (occupied.error) throw occupied.error;
-    if (!order.data) throw stale();
-    const guests = order.data.guest_count;
-    if (confirmed && confirmed.length !== guests) throw new RequestError(400, "좌석 수와 인원이 같아야 합니다.");
-
-    const assignment = choosePaySeats(guests, occupied.data.map((row) => row.seat_number as number), confirmed);
-    if (assignment.kind === "full") {
-      throw new RequestError(409, `빈자리가 부족합니다. ${guests}석이 필요하지만 ${assignment.free}석만 비어 있습니다.`);
-    }
-    if (assignment.kind === "split") return { proposal: assignment.seats };
-
-    const query = db.from("pos_orders").update({ status: to, seats: assignment.seats })
-      .eq("id", key).eq("status", from);
-    if (version) query.eq("updated_at", version);
-    const { data, error } = await query.select().maybeSingle<Row>();
-    if (isSeatConflict(error?.code)) continue;
-    if (error) throw error;
-    if (!data) throw stale();
-    return { order: serialize(data), sessionId: data.id };
-  }
-  throw new RequestError(409, "다른 결제와 좌석이 겹쳤습니다. 다시 시도해 주세요.");
+export async function createOrder(request: Request) {
+  const parsed = createSchema.safeParse(await readBody(request));
+  if (!parsed.success) throw new RequestError(400, "자리와 자리별 메뉴를 확인해 주세요.");
+  const { seats, selections } = parsed.data;
+  // 상태와 시각, 주방 항목, 좌석 점유는 INSERT 트리거가 한 트랜잭션으로 만든다.
+  const { data, error } = await database().from("pos_orders")
+    .insert({ seats, guest_count: seats.length, selections })
+    .select().single<Row>();
+  if (isSeatConflict(error?.code)) throw new RequestError(409, "이미 이용 중인 좌석입니다. 자리를 다시 선택해 주세요.");
+  if (error) throw error;
+  return { order: serialize(data) };
 }
 
-// 결제 후의 주문 버전은 paid_at이라 If-Match 대신 현재 좌석(from, 고객 순서)으로 충돌을 감지한다.
+// 조리가 진행되면 주문 버전이 바뀌므로 If-Match 대신 현재 좌석(from, 고객 순서)으로 충돌을 감지한다.
 export async function moveOrder(request: Request, id: string) {
   const parsed = moveSchema.safeParse(await readBody(request));
   if (!parsed.success) throw new RequestError(400, "좌석 정보를 확인해 주세요.");

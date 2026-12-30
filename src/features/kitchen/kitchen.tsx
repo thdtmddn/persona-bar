@@ -82,7 +82,7 @@ function KitchenTicketCard({
             #{ticket.orderId}{ticket.seats.length > 0 && " · " + seatLabel(ticket.seats)}
           </span>
           <span aria-hidden className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
-          <span className="tabular-nums">결제 {timeLabel(ticket.paidAt)}</span>
+          <span className="tabular-nums">주문 {timeLabel(ticket.confirmedAt)}</span>
         </CardDescription>
         <CardAction>
           <ItemStatusBadge status={ticket.status} />
@@ -284,7 +284,7 @@ export function Kitchen({ state, busy, mutate }: { state?: Snapshot; busy: boole
                 </EmptyTitle>
                 <EmptyDescription>
                   {tickets.length === 0
-                    ? "카운터에서 결제가 완료되면 메뉴별 주문이 여기에 표시됩니다."
+                    ? "카운터에서 주문을 확정하면 메뉴별 주문이 여기에 표시됩니다."
                     : "다른 상태의 주문을 확인하려면 전체 탭으로 전환해 주세요."}
                 </EmptyDescription>
               </EmptyHeader>

@@ -19,11 +19,10 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
 export type Mutation = {
   path: string;
-  body?: { guestCount: number; selections: Draft[] } | { seats: number[] } | { from: number[]; seats: number[] };
-  method?: "PATCH" | "POST";
+  body?: { seats: number[]; selections: Draft[] } | { from: number[]; seats: number[] };
   version?: string;
 };
-export type MutationResult = { order?: Order; proposal?: number[]; seats?: number[] };
+export type MutationResult = { order?: Order; seats?: number[] };
 export type Mutate = (change: Mutation) => Promise<MutationResult | null>;
 
 export function usePos() {
@@ -103,13 +102,13 @@ export function usePos() {
     };
   }, [live, offline, refresh]);
 
-  const mutate: Mutate = async ({ path, body, version, method = "POST" }) => {
+  const mutate: Mutate = async ({ path, body, version }) => {
     if (lock.current) return null;
     lock.current = true;
     setBusy(true);
     try {
       return await request<MutationResult>(path, {
-        method,
+        method: "POST",
         headers: {
           "Content-Type": "application/json",
           ...(version && { "If-Match": version }),

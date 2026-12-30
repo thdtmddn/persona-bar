@@ -4,11 +4,10 @@ import {
   duration, itemStatusNames, menuName, statusNames,
   type ActiveOrder, type ItemStatus, type Order, type Status,
 } from "@/lib/pos";
-import { seatName } from "@/lib/seats";
+import { guestSeatName } from "@/lib/seats";
 
 const variants = {
   empty: "secondary",
-  pending: "warning-light",
   awaiting_cook: "info-light",
   cooking: "destructive-light",
   dining: "success-light",
@@ -58,9 +57,9 @@ export function Elapsed({ start, compact = false }: { start: string; compact?: b
   return <span className="tabular-nums" aria-label="좌석 이용 시간">{duration(seconds, compact)}</span>;
 }
 
-export function Summary({ order }: { order: Order | ActiveOrder }) {
+export function Summary({ order }: { order: Pick<Order, "seats" | "selections"> | ActiveOrder }) {
   const items = "items" in order && order.items?.length ? order.items : undefined;
-  // 좌석이 있으면 좌석 번호순, 없으면(결제 전·이전 기록) 고객순
+  // 좌석이 있으면 좌석 번호순, 없으면(이전 기록) 고객순
   const rows = (items ?? order.selections.map((selection, itemIndex) => ({ ...selection, itemIndex, status: undefined })))
     .map((row) => ({ ...row, seat: order.seats[row.itemIndex] }))
     .sort((a, b) => (a.seat ?? a.itemIndex) - (b.seat ?? b.itemIndex));
@@ -69,7 +68,7 @@ export function Summary({ order }: { order: Order | ActiveOrder }) {
       {rows.map(({ ramen, topping, itemIndex, seat, status }) => (
         <li className="flex items-center gap-3 py-3" key={itemIndex}>
           <span className="text-sm text-muted-foreground tabular-nums">
-            {seat ? seatName(seat) : "고객 " + (itemIndex + 1)}
+            {seat ? guestSeatName(seat) : "고객 " + (itemIndex + 1)}
           </span>
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
             <strong>{menuName(ramen)}</strong>

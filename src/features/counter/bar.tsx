@@ -47,8 +47,9 @@ function joins(seat: number, linked: (a: number, b: number) => boolean) {
   ].filter(Boolean).join(" ");
 }
 
-export function Bar({ state, move, open }: {
+export function Bar({ state, move, open, picked, pick }: {
   state?: Snapshot; move?: SeatMove; open: (orderId: number, elementId: string) => void;
+  picked: number[]; pick: (seat: number) => void;
 }) {
   const [highlight, setHighlight] = useState<number>();
   const orderAt = (seat: number) => state?.active.find((order) => order.seats.includes(seat));
@@ -74,30 +75,33 @@ export function Bar({ state, move, open }: {
     const party = partyAt(seat);
     const owner = orderAt(seat);
     const movable = !!move && !blocked.has(seat);
-    const selected = movable && move.selected.includes(seat);
     const status = party?.status ?? "empty";
     const shared = !owner && blocked.has(seat);
+    // 자리 이동 중이 아니면 빈자리를 눌러 주문받을 자리를 고른다.
+    const pickable = !move && !!state && !owner && !shared;
+    const selected = movable ? move.selected.includes(seat) : pickable && picked.includes(seat);
     const name = table ? seatName(seat) + " 자리 " + (tableSeats(table).indexOf(seat) + 1) : "좌석 " + seat;
     const label = !state ? "불러오는 중"
-      : movable ? (selected ? "선택됨" : "선택 가능")
+      : movable || pickable ? (selected ? "선택됨" : "선택 가능")
         : owner ? statusNames[owner.status] + ", 주문 #" + owner.id : shared ? "합석 불가" : statusNames.empty;
     return (
       <div key={seat} className="stool" style={table ? undefined : place(seat)} data-state={status}
         data-party={party ? "" : undefined} data-join={joins(seat, linked)}
-        data-move={move ? (selected ? "selected" : movable ? "open" : "locked") : undefined}
+        data-move={selected ? "selected" : move ? (movable ? "open" : "locked") : undefined}
         data-highlight={!move && party && party.id === highlight ? "" : undefined}>
         <button type="button" id={"seat-" + seat} className="stool-seat"
           aria-label={name + ", " + label}
-          aria-pressed={movable ? selected : undefined}
-          disabled={!state || (move ? !movable || move.saving : !owner)}
+          aria-pressed={movable || pickable ? selected : undefined}
+          disabled={!state || (move ? !movable || move.saving : !owner && !pickable)}
           onClick={() => {
             if (move) move.toggle(seat);
             else if (owner) open(owner.id, "seat-" + seat);
+            else pick(seat);
           }}
           onPointerEnter={() => setHighlight(owner?.id)} onPointerLeave={() => setHighlight(undefined)}
           onFocus={() => setHighlight(owner?.id)} onBlur={() => setHighlight(undefined)}>
           {!table && <b>{pad(seat)}</b>}
-          {!state ? <Skeleton className="h-3 w-4/5" /> : movable ? (
+          {!state ? <Skeleton className="h-3 w-4/5" /> : movable || selected ? (
             <span className="stool-status">
               {selected && <Check aria-hidden size={13} />}{selected ? "선택됨" : "선택 가능"}
             </span>
@@ -125,7 +129,7 @@ export function Bar({ state, move, open }: {
       <CardHeader>
         <div className="panel-heading">
           <h2><Martini />바 배치도</h2>
-          <span className="shortcut"><Keyboard size={16} /><kbd>N</kbd> 새 주문</span>
+          <span className="shortcut"><Keyboard size={16} /><kbd>N</kbd> 주문 받기</span>
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
