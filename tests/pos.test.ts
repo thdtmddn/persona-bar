@@ -1,22 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { duration, kitchenTickets, menu, menuName, orderProgress, tables, type ActiveOrder } from "../src/lib/pos";
-import { createSchema, editSchema, itemTransitions, transitions } from "../src/lib/validation";
+import { duration, kitchenTickets, menu, menuName, occupiedSeats, orderProgress, type ActiveOrder } from "../src/lib/pos";
+import { createSchema, editSchema, itemTransitions, moveSchema, paySchema, transitions } from "../src/lib/validation";
 
 const selection = { ramen: "orange-grapefruit-lemon", topping: "none" };
 const body = { guestCount: 1, selections: [selection] };
 
 describe("주문 검증", () => {
-  it("테이블 8개와 메뉴의 모든 조합을 지원한다", () => {
-    expect(tables).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  it("자리 번호 없이 메뉴의 모든 조합을 지원한다", () => {
     for (const ramen of menu.ramen) {
       for (const topping of menu.toppings) {
         const selections = Array(12).fill({ ramen: ramen.id, topping: topping.id });
-        expect(createSchema.safeParse({ tableNumber: 8, guestCount: 12, selections }).success).toBe(true);
+        expect(createSchema.safeParse({ guestCount: 12, selections }).success).toBe(true);
       }
     }
-  });
-  it.each([0, 9, 1.5, "1", null])("테이블 번호 거부 %s", (tableNumber) => {
-    expect(createSchema.safeParse({ ...body, tableNumber }).success).toBe(false);
   });
   it.each([0, 13, 1.5, "2", 2])("잘못된 인원 또는 메뉴 개수 거부 %s", (guestCount) => {
     expect(editSchema.safeParse({ ...body, guestCount }).success).toBe(false);
@@ -44,10 +40,35 @@ describe("주문 검증", () => {
   });
 });
 
+describe("좌석 요청 검증", () => {
+  it("결제는 좌석이 없거나 확인한 좌석만 받는다", () => {
+    expect(paySchema.safeParse({}).success).toBe(true);
+    expect(paySchema.safeParse({ seats: [1, 2] }).success).toBe(true);
+  });
+  it.each([[[]], [[0]], [[13]], [[1, 1]], [[1.5]], [["1"]], [null]])("결제 좌석 거부 %j", (seats) => {
+    expect(paySchema.safeParse({ seats }).success).toBe(false);
+  });
+  it("이동은 같은 인원의 다른 좌석만 받는다", () => {
+    expect(moveSchema.safeParse({ from: [5, 6, 7], seats: [6, 7, 8] }).success).toBe(true);
+    expect(moveSchema.safeParse({ from: [8, 6], seats: [1, 2] }).success).toBe(true);
+    for (const body of [
+      {},
+      { from: [1, 2], seats: [3] },
+      { from: [1, 2], seats: [2, 1] },
+      { from: [1, 1], seats: [2, 3] },
+      { from: [1, 2], seats: [3, 3] },
+      { from: [1, 2], seats: [12, 13] },
+    ]) {
+      expect(moveSchema.safeParse(body).success).toBe(false);
+    }
+  });
+});
+
 describe("메뉴별 주방 주문 및 진행률", () => {
   const baseOrder = (overrides: Partial<ActiveOrder>): ActiveOrder => ({
     id: 1,
-    tableNumber: 1,
+    tableNumber: null,
+    seats: [1, 2],
     guestCount: 2,
     selections: [
       { ramen: "orange-grapefruit-lemon", topping: "lemon-slice" },
@@ -88,7 +109,7 @@ describe("메뉴별 주방 주문 및 진행률", () => {
   it("동일 메뉴도 그릇별로 분리하고 결제 시각·주문·순서대로 정렬한다", () => {
     const later = baseOrder({
       id: 1,
-      tableNumber: 3,
+      seats: [8, 6],
       paidAt: "2026-12-23T01:05:00.000Z",
       items: [
         {
@@ -117,7 +138,7 @@ describe("메뉴별 주방 주문 및 진행률", () => {
     });
     const earlier = baseOrder({
       id: 2,
-      tableNumber: 1,
+      seats: [3, 4],
       status: "cooking",
       paidAt: "2026-12-23T01:02:00.000Z",
       items: [
@@ -149,7 +170,17 @@ describe("메뉴별 주방 주문 및 진행률", () => {
     expect(tickets.map((t) => t.id)).toEqual([102, 201, 202]);
     expect(tickets[0].progress).toEqual({ completed: 1, cooking: 1, total: 2 });
     expect(tickets[1].progress).toEqual({ completed: 0, cooking: 0, total: 2 });
-    expect(tickets[2].tableNumber).toBe(3);
+    expect(tickets.map((t) => t.seatNumber)).toEqual([4, 8, 6]);
+    expect(tickets[1]).toMatchObject({ seats: [8, 6], guestCount: 2 });
+  });
+
+  it("좌석이 없는 항목의 좌석 번호는 null이다", () => {
+    expect(kitchenTickets([baseOrder({ seats: [] })]).map((t) => t.seatNumber)).toEqual([null, null]);
+  });
+
+  it("활성 주문의 사용 중인 좌석을 모은다", () => {
+    const orders = [baseOrder({ seats: [8, 6] }), baseOrder({ id: 2, seats: [] }), baseOrder({ id: 3, seats: [1] })];
+    expect(occupiedSeats(orders)).toEqual([8, 6, 1]);
   });
 
   it("테이블별 조리 완료 개수를 상태에 맞게 계산한다", () => {
@@ -158,7 +189,7 @@ describe("메뉴별 주방 주문 및 진행률", () => {
   });
 
   it("테이블 전이와 메뉴 아이템 전이를 분리한다", () => {
-    expect(Object.keys(transitions)).toEqual(["pay", "depart"]);
+    expect(Object.keys(transitions)).toEqual(["pay", "cancel", "depart"]);
     expect(Object.keys(itemTransitions)).toEqual(["start", "complete"]);
   });
 });

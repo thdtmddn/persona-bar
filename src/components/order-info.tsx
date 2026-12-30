@@ -54,36 +54,29 @@ export function Elapsed({ start, compact = false }: { start: string; compact?: b
     return () => clearInterval(timer);
   }, []);
   const seconds = Math.max(0, Math.floor((now - Date.parse(start)) / 1000));
-  return <span className="tabular-nums" aria-label="테이블 점유 시간">{duration(seconds, compact)}</span>;
+  return <span className="tabular-nums" aria-label="좌석 이용 시간">{duration(seconds, compact)}</span>;
 }
 
 export function Summary({ order }: { order: Order | ActiveOrder }) {
   const items = "items" in order && order.items?.length ? order.items : undefined;
-  if (items) {
-    return (
-      <ol className="divide-y">
-        {items.map((item, index) => (
-          <li className="flex items-center gap-3 py-3" key={item.id}>
-            <span className="text-sm text-muted-foreground tabular-nums">메뉴 {index + 1}</span>
-            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-              <strong>{menuName(item.ramen)}</strong>
-              <span className="text-sm text-muted-foreground">
-                {item.topping === "none" ? "레몬슬라이스 없음" : "+ " + menuName(item.topping)}
-              </span>
-            </span>
-            <ItemStatusBadge status={item.status} />
-          </li>
-        ))}
-      </ol>
-    );
-  }
+  // 좌석이 있으면 좌석 번호순, 없으면(결제 전·이전 기록) 고객순
+  const rows = (items ?? order.selections.map((selection, itemIndex) => ({ ...selection, itemIndex, status: undefined })))
+    .map((row) => ({ ...row, seat: order.seats[row.itemIndex] }))
+    .sort((a, b) => (a.seat ?? a.itemIndex) - (b.seat ?? b.itemIndex));
   return (
     <ol className="divide-y">
-      {order.selections.map(({ ramen, topping }, index) => (
-        <li className="flex items-center gap-4 py-3" key={index}>
-          <span className="text-muted-foreground">고객 {index + 1}</span>
-          <strong>{menuName(ramen)}</strong>
-          <span className="ml-auto font-medium">{topping === "none" ? "레몬슬라이스 없음" : "+ " + menuName(topping)}</span>
+      {rows.map(({ ramen, topping, itemIndex, seat, status }) => (
+        <li className="flex items-center gap-3 py-3" key={itemIndex}>
+          <span className="text-sm text-muted-foreground tabular-nums">
+            {seat ? "좌석 " + seat : "고객 " + (itemIndex + 1)}
+          </span>
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+            <strong>{menuName(ramen)}</strong>
+            <span className="text-sm text-muted-foreground">
+              {topping === "none" ? "레몬슬라이스 없음" : "+ " + menuName(topping)}
+            </span>
+          </span>
+          {status ? <ItemStatusBadge status={status} /> : <span />}
         </li>
       ))}
     </ol>

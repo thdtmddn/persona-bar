@@ -4,11 +4,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { LoadingButton } from "@/components/ui/loading-button";
 import { Card, CardContent } from "@/components/ui/card";
-import { menu, pad, type Draft, type Order } from "@/lib/pos";
+import { menu, type Draft, type Order } from "@/lib/pos";
 import type { Mutate } from "@/hooks/use-pos";
 import { GuestCount } from "./guest-count";
 
-export type OrderFormData = { table: number; count: number; original?: Order };
+export type OrderFormData = { count: number; original?: Order };
 
 function emptySelection(): Draft {
   return { ramen: "", topping: "none" };
@@ -22,7 +22,7 @@ type FormProps = OrderFormData & {
   close: () => void;
 };
 
-export function OrderForm({ table, count, original, busy, offline, mutate, done, close }: FormProps) {
+export function OrderForm({ count, original, busy, offline, mutate, done, close }: FormProps) {
   const [draft, setDraft] = useState<Draft[]>(() => original?.selections ?? Array.from({ length: count }, emptySelection));
   const [submitting, setSubmitting] = useState(false);
   const form = useRef<HTMLFormElement>(null);
@@ -61,7 +61,7 @@ export function OrderForm({ table, count, original, busy, offline, mutate, done,
         path: original ? "orders/" + original.id : "orders",
         version: original?.updatedAt,
         method: original ? "PATCH" : "POST",
-        body: { tableNumber: table, guestCount: draft.length, selections: draft },
+        body: { guestCount: draft.length, selections: draft },
       });
       if (result?.order) done(result.order);
     } finally {
@@ -72,10 +72,10 @@ export function OrderForm({ table, count, original, busy, offline, mutate, done,
   return (
     <form className="order-form" ref={form} onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       <fieldset disabled={busy || submitting} className="flex min-w-0 flex-col gap-5">
-        <Button type="button" className="self-start" variant="ghost" onClick={close}><ArrowLeft />테이블 배치로</Button>
+        <Button type="button" className="self-start" variant="ghost" onClick={close}><ArrowLeft />좌석 배치로</Button>
         <div className="title-row">
           <div>
-            <h1>테이블 {pad(table)} · {original ? "주문 변경" : "새 주문"}</h1>
+            <h1>{original ? "주문 #" + original.id + " · 주문 변경" : "새 주문"}</h1>
             <p className="mt-2 text-muted-foreground">{completed} / {draft.length}명 선택 완료</p>
           </div>
           <GuestCount count={draft.length} change={resize} />

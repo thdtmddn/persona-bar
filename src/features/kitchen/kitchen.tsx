@@ -18,6 +18,7 @@ import { ItemStatusBadge, OrderProgressBadge } from "@/components/order-info";
 import {
   kitchenTickets, menu, menuName, pad, timeLabel, type KitchenTicket, type Snapshot,
 } from "@/lib/pos";
+import { seatLabel } from "@/lib/seats";
 import type { Mutate } from "@/hooks/use-pos";
 
 type QueueFilter = "all" | "awaiting_cook" | "cooking";
@@ -66,6 +67,7 @@ function KitchenTicketCard({
   const hasTopping = ticket.topping !== "none";
   const meta = drinkMeta[ticket.ramen] ?? fallbackDrinkMeta;
   const DrinkIcon = meta.icon;
+  const seat = ticket.seatNumber === null ? "좌석 미정" : "좌석 " + pad(ticket.seatNumber);
   return (
     <Card
       className={cn(
@@ -76,7 +78,7 @@ function KitchenTicketCard({
       <CardHeader>
         <CardDescription className="flex flex-wrap items-center gap-2 text-sm font-medium text-muted-foreground">
           <span className="font-semibold text-foreground/85 tabular-nums">
-            테이블 {pad(ticket.tableNumber)}
+            #{ticket.orderId}{ticket.seats.length > 0 && " · " + seatLabel(ticket.seats)}
           </span>
           <span aria-hidden className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
           <span className="tabular-nums">결제 {timeLabel(ticket.paidAt)}</span>
@@ -84,6 +86,7 @@ function KitchenTicketCard({
         <CardAction>
           <ItemStatusBadge status={ticket.status} />
         </CardAction>
+        <p className="text-3xl font-extrabold tracking-tight tabular-nums">{seat}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <OrderProgressBadge completed={ticket.progress.completed} total={ticket.progress.total} />
           <span className="text-xs text-muted-foreground tabular-nums">
@@ -141,7 +144,7 @@ function KitchenTicketCard({
           disabled={busy}
           loading={loading}
           loadingLabel={started ? "조리 완료 처리 중" : "조리 시작 처리 중"}
-          aria-label={`테이블 ${pad(ticket.tableNumber)} ${menuName(ticket.ramen)} ${hasTopping ? menuName(ticket.topping) + " " : "레몬슬라이스 없음 "}${started ? "조리 완료" : "조리 시작"}`}
+          aria-label={`${seat} ${menuName(ticket.ramen)} ${hasTopping ? menuName(ticket.topping) + " " : "레몬슬라이스 없음 "}${started ? "조리 완료" : "조리 시작"}`}
           className="min-h-12 w-full text-base font-semibold"
           onClick={() => onAction(ticket)}
         >

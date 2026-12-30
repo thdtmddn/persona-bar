@@ -19,11 +19,12 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
 export type Mutation = {
   path: string;
-  body?: { tableNumber: number; guestCount: number; selections: Draft[] };
+  body?: { guestCount: number; selections: Draft[] } | { seats: number[] } | { from: number[]; seats: number[] };
   method?: "PATCH" | "POST";
   version?: string;
 };
-export type Mutate = (change: Mutation) => Promise<{ order?: Order } | null>;
+export type MutationResult = { order?: Order; proposal?: number[]; seats?: number[] };
+export type Mutate = (change: Mutation) => Promise<MutationResult | null>;
 
 export function usePos() {
   const [state, setState] = useState<Snapshot>();
@@ -107,7 +108,7 @@ export function usePos() {
     lock.current = true;
     setBusy(true);
     try {
-      return await request<{ order?: Order }>(path, {
+      return await request<MutationResult>(path, {
         method,
         headers: {
           "Content-Type": "application/json",
@@ -117,7 +118,7 @@ export function usePos() {
       });
     } catch (error) {
       toast.error(error instanceof Error && error.name === "Error"
-        ? error.message : "연결이 끊어졌습니다. 테이블 상태를 다시 확인해 주세요.");
+        ? error.message : "연결이 끊어졌습니다. 주문 상태를 다시 확인해 주세요.");
       return null;
     } finally {
       await refresh();

@@ -1,6 +1,4 @@
-export const tableCount = 8;
 export const maxGuests = 12;
-export const tables = Array.from({ length: tableCount }, (_, index) => index + 1);
 export const menu = {
   ramen: [
     { id: "orange-grapefruit-lemon", name: "오렌지 + 자몽 + 레몬즙" },
@@ -49,14 +47,17 @@ export type OrderProgress = {
   total: number;
 };
 export type KitchenTicket = OrderItem & {
-  tableNumber: number;
+  seatNumber: number | null;
+  seats: number[];
+  guestCount: number;
   paidAt: string;
   progress: OrderProgress;
 };
 
 export type Order = {
   id: number;
-  tableNumber: number;
+  tableNumber: number | null;
+  seats: number[];
   guestCount: number;
   selections: Selection[];
   status: Exclude<Status, "empty"> | "paid";
@@ -77,6 +78,10 @@ export type Snapshot = {
   history: Order[];
   metrics: Record<"waitToComplete" | "cookingToComplete" | "waitToDeparture", Metric>;
 };
+
+export function occupiedSeats(active: ActiveOrder[]): number[] {
+  return active.flatMap((order) => order.seats);
+}
 
 export function orderProgress(order: Pick<ActiveOrder, "selections" | "items" | "status">): OrderProgress {
   const total = order.items?.length ? order.items.length : order.selections.length;
@@ -104,7 +109,9 @@ export function kitchenTickets(active: ActiveOrder[]): KitchenTicket[] {
         .sort((a, b) => a.itemIndex - b.itemIndex)
         .map((item) => ({
           ...item,
-          tableNumber: order.tableNumber,
+          seatNumber: order.seats[item.itemIndex] ?? null,
+          seats: order.seats,
+          guestCount: order.guestCount,
           paidAt: order.paidAt!,
           progress,
         }));
