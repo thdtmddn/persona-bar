@@ -34,7 +34,7 @@
 
 ### Task 1: 확정 저장용 마이그레이션
 
-**Files:** Create `supabase/migrations/20261230060000_order_confirm.sql`
+**Files:** Create `supabase/migrations/20261230044431_order_confirm.sql`
 
 **Interfaces — Produces:** `pos_orders.confirmed_at timestamptz`. `anon`은 `insert(seats, guest_count, selections)`, `update(status, seats)`만 가능. `pos_state()`의 `active`·`history` 행에 `confirmed_at` 포함.
 
