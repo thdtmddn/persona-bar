@@ -2,10 +2,10 @@ import { tableOf } from "./seats";
 
 export const menu = {
   ramen: [
-    { id: "orange-grapefruit-lemon", name: "오렌지 + 자몽 + 레몬즙" },
-    { id: "orange-tea-lemon", name: "오렌지 + 홍차 + 레몬즙" },
-    { id: "grapefruit-lemon", name: "자몽 + 레몬즙" },
-    { id: "orange-lemon", name: "오렌지 + 레몬즙" },
+    { id: "orange-grapefruit-lemon", name: "나르시스 멜랑주" },
+    { id: "orange-tea-lemon", name: "소네트 블랙" },
+    { id: "grapefruit-lemon", name: "르누아르 드 자몽" },
+    { id: "orange-lemon", name: "페르시안 오렌지" },
   ],
   toppings: [
     { id: "none", name: "레몬슬라이스 없음" },

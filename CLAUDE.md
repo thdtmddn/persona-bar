@@ -33,7 +33,7 @@ E2E(`npm run test:e2e`)는 `POS_E2E_URL`이 없으면 건너뛴다. 실제 주�
 - `src/lib/pos.ts`: `menu`. 과거 ID는 `legacyMenuNames`에 남겨 주문 내역이 읽히게 한다.
 - `supabase/migrations/`: `pos_order_items`의 `ramen`/`topping` check 제약을 새 마이그레이션으로 교체한다. 빠뜨리면 주문 확정에서 실패한다.
 - `src/features/kitchen/kitchen.tsx`: 음료 ID별 아이콘·색·재료 표시 맵.
-- `src/features/orders/order-form.tsx`: 옵션은 `lemon-slice` / `none` 토글 하나로 고정되어 있다.
+- `src/features/orders/order-form.tsx`: 옵션 선택은 없고 `topping`은 항상 `lemon-slice`로 보낸다(`src/lib/draft.ts`도 같다).
 - `tests/pos.test.ts`, `tests/pos.spec.ts`: 메뉴명 기대값.
 
 좌석 수를 바꿀 때는 `src/lib/seats.ts`(`barSeatCount`, `tableCount`)와 함께 `src/features/counter/bar.tsx` 및 `src/app/pos.css`의 바·테이블 배치, `pos_orders.seats`와 `pos_seats`의 SQL check 제약, 테이블 exclusion 제약, `pos_orders.guest_count`(1~20)와 `pos_order_items.item_index`(0~19) 제약(새 마이그레이션)도 고쳐야 한다.

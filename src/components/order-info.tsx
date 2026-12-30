@@ -72,9 +72,10 @@ export function Summary({ order }: { order: Pick<Order, "seats" | "selections"> 
           </span>
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
             <strong>{menuName(ramen)}</strong>
-            <span className="text-sm text-muted-foreground">
-              {topping === "none" ? "레몬슬라이스 없음" : "+ " + menuName(topping)}
-            </span>
+            {/* 레몬슬라이스는 항상 들어가므로 이전 기록의 라면 토핑만 표시한다. */}
+            {topping !== "none" && topping !== "lemon-slice" && (
+              <span className="text-sm text-muted-foreground">+ {menuName(topping)}</span>
+            )}
           </span>
           {status ? <ItemStatusBadge status={status} /> : <span />}
         </li>

@@ -38,10 +38,10 @@ describe("주문 검증", () => {
     }
   });
   it("메뉴 이름과 레거시 ID 대체 표시를 제공한다", () => {
-    expect(menuName("orange-grapefruit-lemon")).toBe("오렌지 + 자몽 + 레몬즙");
-    expect(menuName("orange-tea-lemon")).toBe("오렌지 + 홍차 + 레몬즙");
-    expect(menuName("grapefruit-lemon")).toBe("자몽 + 레몬즙");
-    expect(menuName("orange-lemon")).toBe("오렌지 + 레몬즙");
+    expect(menuName("orange-grapefruit-lemon")).toBe("나르시스 멜랑주");
+    expect(menuName("orange-tea-lemon")).toBe("소네트 블랙");
+    expect(menuName("grapefruit-lemon")).toBe("르누아르 드 자몽");
+    expect(menuName("orange-lemon")).toBe("페르시안 오렌지");
     expect(menuName("lemon-slice")).toBe("레몬슬라이스");
     expect(menuName("none")).toBe("레몬슬라이스 없음");
     expect(menuName("yeol")).toBe("열라면");

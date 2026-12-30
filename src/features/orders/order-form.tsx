@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, CupSoda, Plus, Send } from "lucide-react";
+import { ArrowLeft, CupSoda, Send } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -35,7 +35,7 @@ export function OrderForm({ draft, active, busy, offline, mutate, choose, done, 
 
   const guests = draft.picks.map((pick) => ({
     seat: pick.seat,
-    choice: pick.choice ?? { ramen: "", topping: "none" } satisfies Draft,
+    choice: pick.choice ?? { ramen: "", topping: "lemon-slice" } satisfies Draft,
     holder: seatHolder(active, pick.seat),
   }));
   const seats = guests.map((guest) => guest.seat);
@@ -96,7 +96,6 @@ export function OrderForm({ draft, active, busy, offline, mutate, choose, done, 
         </div>
         {guests.map(({ seat, choice, holder }, index) => {
           const name = guestSeatName(seat);
-          const hasLemonSlice = choice.topping === "lemon-slice";
           return (
             <Card key={seat}>
               <CardContent className="person">
@@ -116,25 +115,6 @@ export function OrderForm({ draft, active, busy, offline, mutate, choose, done, 
                         <CupSoda />{item.name}
                       </Button>
                     ))}
-                  </div>
-                </div>
-                <div role="group" aria-label={name + " 레몬슬라이스"}>
-                  <div className="mb-1.5 flex items-center justify-between gap-2">
-                    <p className="!mb-0">옵션 · 레몬슬라이스</p>
-                    <span className={hasLemonSlice ? "text-xs font-semibold text-primary" : "text-xs font-medium text-muted-foreground"}>
-                      {hasLemonSlice ? "선택됨" : "미선택"}
-                    </span>
-                  </div>
-                  <div className="choices option-choices">
-                    <Button
-                      type="button"
-                      size="lg"
-                      variant={hasLemonSlice ? "default" : "outline"}
-                      aria-pressed={hasLemonSlice}
-                      onClick={() => choose(seat, { topping: hasLemonSlice ? "none" : "lemon-slice" })}
-                    >
-                      {hasLemonSlice ? <Check /> : <Plus className="text-muted-foreground" />}넣기
-                    </Button>
                   </div>
                 </div>
               </CardContent>

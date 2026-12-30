@@ -27,22 +27,22 @@ const drinkMeta: Record<string, { icon: typeof CupSoda; color: string; ingredien
   "orange-grapefruit-lemon": {
     icon: Citrus,
     color: "text-rose-600 dark:text-rose-400",
-    ingredients: ["오렌지", "자몽", "레몬즙"],
+    ingredients: ["오렌지", "자몽"],
   },
   "orange-tea-lemon": {
     icon: Leaf,
     color: "text-primary",
-    ingredients: ["오렌지", "홍차", "레몬즙"],
+    ingredients: ["오렌지", "홍차"],
   },
   "grapefruit-lemon": {
     icon: Droplets,
     color: "text-pink-600 dark:text-pink-400",
-    ingredients: ["자몽", "레몬즙"],
+    ingredients: ["자몽"],
   },
   "orange-lemon": {
     icon: CupSoda,
     color: "text-amber-600 dark:text-amber-400",
-    ingredients: ["오렌지", "레몬즙"],
+    ingredients: ["오렌지"],
   },
 };
 
@@ -64,7 +64,6 @@ function KitchenTicketCard({
   onAction: (ticket: KitchenTicket) => void;
 }) {
   const started = ticket.status === "cooking";
-  const hasTopping = ticket.topping !== "none";
   const meta = drinkMeta[ticket.ramen] ?? fallbackDrinkMeta;
   const DrinkIcon = meta.icon;
   const seat = ticket.seatNumber === null ? "좌석 미정"
@@ -87,7 +86,7 @@ function KitchenTicketCard({
         <CardAction>
           <ItemStatusBadge status={ticket.status} />
         </CardAction>
-        <p className="text-3xl font-extrabold tracking-tight tabular-nums">{seat}</p>
+        <p className="text-2xl font-extrabold tracking-tight tabular-nums">{seat}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <OrderProgressBadge completed={ticket.progress.completed} total={ticket.progress.total} />
           <span className="text-xs text-muted-foreground tabular-nums">
@@ -108,7 +107,7 @@ function KitchenTicketCard({
           </IconTile>
           <div className="min-w-0">
             <p className="text-xs font-medium text-muted-foreground">음료 메뉴</p>
-            <CardTitle className="text-xl leading-snug font-extrabold tracking-tight text-foreground sm:text-2xl">
+            <CardTitle className="text-4xl leading-tight font-extrabold tracking-tight break-keep text-foreground">
               {menuName(ticket.ramen)}
             </CardTitle>
             {meta.ingredients.length > 0 && (
@@ -122,21 +121,6 @@ function KitchenTicketCard({
             )}
           </div>
         </div>
-        {hasTopping ? (
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/25 bg-primary/10 px-3.5 py-3 dark:border-primary/35 dark:bg-primary/15">
-            <Badge variant="primary-light" radius="full">옵션 추가</Badge>
-            <strong className="text-lg font-extrabold tracking-tight text-primary sm:text-xl">
-              + {menuName(ticket.topping)}
-            </strong>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/50 px-3.5 py-3">
-            <Badge variant="outline" radius="full">옵션 없음</Badge>
-            <span className="text-base font-semibold text-muted-foreground sm:text-lg">
-              레몬슬라이스 없음
-            </span>
-          </div>
-        )}
       </CardContent>
       <CardFooter className="bg-transparent">
         <LoadingButton
@@ -145,7 +129,7 @@ function KitchenTicketCard({
           disabled={busy}
           loading={loading}
           loadingLabel={started ? "조리 완료 처리 중" : "조리 시작 처리 중"}
-          aria-label={`${seat} ${menuName(ticket.ramen)} ${hasTopping ? menuName(ticket.topping) + " " : "레몬슬라이스 없음 "}${started ? "조리 완료" : "조리 시작"}`}
+          aria-label={`${seat} ${menuName(ticket.ramen)} ${started ? "조리 완료" : "조리 시작"}`}
           className="min-h-12 w-full text-base font-semibold"
           onClick={() => onAction(ticket)}
         >
@@ -255,7 +239,6 @@ export function Kitchen({ state, busy, mutate }: { state?: Snapshot; busy: boole
                     <Skeleton className="h-8 w-28" />
                   </div>
                 </div>
-                <Skeleton className="h-14 w-full rounded-lg" />
               </CardContent>
               <CardFooter className="bg-transparent">
                 <Skeleton className="h-12 w-full rounded-lg" />

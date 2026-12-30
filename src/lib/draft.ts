@@ -8,7 +8,8 @@ export type OrderDraft = { picks: Pick[]; spare: Draft[] };
 
 export const emptyDraft: OrderDraft = { picks: [], spare: [] };
 
-const blank: Draft = { ramen: "", topping: "none" };
+// 레몬슬라이스는 모든 음료에 들어간다.
+const blank: Draft = { ramen: "", topping: "lemon-slice" };
 
 export function toggleSeat(draft: OrderDraft, seat: number): OrderDraft {
   const picks = draft.picks.filter((pick) => pick.seat !== seat);

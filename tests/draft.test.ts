@@ -3,7 +3,7 @@ import { emptyDraft, releaseSeats, startMenu, toggleSeat } from "../src/lib/draf
 
 const tea = { ramen: "orange-tea-lemon", topping: "none" } as const;
 const grapefruit = { ramen: "grapefruit-lemon", topping: "lemon-slice" } as const;
-const blank = { ramen: "", topping: "none" };
+const blank = { ramen: "", topping: "lemon-slice" };
 const draft = { picks: [{ seat: 2, choice: tea }, { seat: 5, choice: grapefruit }], spare: [] };
 
 describe("확정 전 주문 초안", () => {

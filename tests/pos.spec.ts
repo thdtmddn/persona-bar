@@ -45,7 +45,7 @@ test("두 브라우저의 자리 선택, 주문 확정, 겹친 자리, 자리 �
   expect(initial.active).toHaveLength(0);
   expect((await request.get("/api/health")).ok()).toBeTruthy();
 
-  const drink = (ramen: Selection["ramen"], topping: Selection["topping"] = "none"): Selection => ({ ramen, topping });
+  const drink = (ramen: Selection["ramen"], topping: Selection["topping"] = "lemon-slice"): Selection => ({ ramen, topping });
   const orangeGrapefruit = drink("orange-grapefruit-lemon");
   // 거부되어야 할 요청이 주문을 만들더라도 정리할 수 있게 ID를 남긴다.
   async function post(data: unknown) {
@@ -87,8 +87,6 @@ test("두 브라우저의 자리 선택, 주문 확정, 겹친 자리, 자리 �
   const seat = (number: number) => page.locator("#seat-" + number);
   const drinkButton = (guest: string, name: string) =>
     page.getByRole("group", { name: guest + " 음료", exact: true }).getByRole("button", { name, exact: true });
-  const lemon = (guest: string) =>
-    page.getByRole("group", { name: guest + " 레몬슬라이스", exact: true }).getByRole("button", { name: "넣기" });
   const ticket = (name: string) => kitchen.getByRole("button", { name, exact: true });
   const form = page.getByRole("heading", { level: 1, name: "주문 받기" });
   const popup = page.getByRole("alertdialog", { name: "주문을 확정하겠습니까?" });
@@ -110,17 +108,15 @@ test("두 브라우저의 자리 선택, 주문 확정, 겹친 자리, 자리 �
   await button("주문 확정").click();
   await expect(page.getByText("모든 고객의 음료를 선택해 주세요.")).toBeVisible();
   await expect(popup).toHaveCount(0);
-  await drinkButton("좌석 2", "오렌지 + 홍차 + 레몬즙").click();
-  await lemon("좌석 2").click();
-  await drinkButton("좌석 7", "자몽 + 레몬즙").click();
-  await drinkButton("T1 자리 1", "오렌지 + 레몬즙").click();
+  await drinkButton("좌석 2", "소네트 블랙").click();
+  await drinkButton("좌석 7", "르누아르 드 자몽").click();
+  await drinkButton("T1 자리 1", "페르시안 오렌지").click();
 
   // Esc로 배치도에 다녀와도 고른 자리와 메뉴가 남는다.
   async function expectMenuKept() {
-    await expect(drinkButton("좌석 2", "오렌지 + 홍차 + 레몬즙")).toHaveAttribute("aria-pressed", "true");
-    await expect(lemon("좌석 2")).toHaveAttribute("aria-pressed", "true");
-    await expect(drinkButton("좌석 7", "자몽 + 레몬즙")).toHaveAttribute("aria-pressed", "true");
-    await expect(drinkButton("T1 자리 1", "오렌지 + 레몬즙")).toHaveAttribute("aria-pressed", "true");
+    await expect(drinkButton("좌석 2", "소네트 블랙")).toHaveAttribute("aria-pressed", "true");
+    await expect(drinkButton("좌석 7", "르누아르 드 자몽")).toHaveAttribute("aria-pressed", "true");
+    await expect(drinkButton("T1 자리 1", "페르시안 오렌지")).toHaveAttribute("aria-pressed", "true");
   }
   await page.keyboard.press("Escape");
   await expect(button("좌석 2, 선택됨")).toBeVisible();
@@ -168,9 +164,9 @@ test("두 브라우저의 자리 선택, 주문 확정, 겹친 자리, 자리 �
   await expect(button(`테이블 T1 자리 1, 조리 대기, 주문 #${a}`)).toBeVisible();
   await expect(button("테이블 T1 자리 2, 합석 불가")).toBeDisabled();
 
-  await expect(ticket("좌석 02 오렌지 + 홍차 + 레몬즙 레몬슬라이스 조리 시작")).toBeVisible({ timeout: 8000 });
-  await expect(ticket("좌석 07 자몽 + 레몬즙 레몬슬라이스 없음 조리 시작")).toBeVisible();
-  await expect(ticket("테이블 T1 오렌지 + 레몬즙 레몬슬라이스 없음 조리 시작")).toBeVisible();
+  await expect(ticket("좌석 02 소네트 블랙 조리 시작")).toBeVisible({ timeout: 8000 });
+  await expect(ticket("좌석 07 르누아르 드 자몽 조리 시작")).toBeVisible();
+  await expect(ticket("테이블 T1 페르시안 오렌지 조리 시작")).toBeVisible();
   await expect(kitchen.getByText("조리 완료 0 / 3")).toHaveCount(3);
   await expect(kitchen.getByText(`#${a} · 2, 7번, T1`).first()).toBeVisible();
   const confirmed = (await find(a))!;
@@ -183,8 +179,7 @@ test("두 브라우저의 자리 선택, 주문 확정, 겹친 자리, 자리 �
   await seat(3).click();
   await seat(4).click();
   await button("주문 받기 · 2명").click();
-  await drinkButton("좌석 3", "오렌지 + 자몽 + 레몬즙").click();
-  await lemon("좌석 3").click();
+  await drinkButton("좌석 3", "나르시스 멜랑주").click();
   const second = await post({
     seats: [5, 3], selections: [drink("grapefruit-lemon"), drink("orange-tea-lemon")],
   });
@@ -196,8 +191,8 @@ test("두 브라우저의 자리 선택, 주문 확정, 겹친 자리, 자리 �
   const overlapping = (await find(b))!;
   expect(overlapping.seats).toEqual([5, 3]);
   expect(overlapping.items[0].ramen).toBe("grapefruit-lemon");
-  await expect(ticket("좌석 05 자몽 + 레몬즙 레몬슬라이스 없음 조리 시작")).toBeVisible({ timeout: 8000 });
-  await expect(ticket("좌석 03 오렌지 + 홍차 + 레몬즙 레몬슬라이스 없음 조리 시작")).toBeVisible();
+  await expect(ticket("좌석 05 르누아르 드 자몽 조리 시작")).toBeVisible({ timeout: 8000 });
+  await expect(ticket("좌석 03 소네트 블랙 조리 시작")).toBeVisible();
 
   // 겹친 좌석 3은 빠지고, 그 메뉴는 새로 고른 좌석 6으로 옮겨진다.
   await button("좌석 배치로").click();
@@ -206,9 +201,7 @@ test("두 브라우저의 자리 선택, 주문 확정, 겹친 자리, 자리 �
   await expect(page.getByText("옮길 메뉴 1잔")).toBeVisible();
   await seat(6).click();
   await button("주문 받기 · 2명").click();
-  await expect(drinkButton("좌석 6", "오렌지 + 자몽 + 레몬즙")).toHaveAttribute("aria-pressed", "true");
-  await expect(lemon("좌석 6")).toHaveAttribute("aria-pressed", "true");
-  await expect(lemon("좌석 4")).toHaveAttribute("aria-pressed", "false");
+  await expect(drinkButton("좌석 6", "나르시스 멜랑주")).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Escape");
   await button("선택 해제").click();
   await expect(button("좌석 4, 선택 가능")).toBeVisible();
@@ -228,7 +221,7 @@ test("두 브라우저의 자리 선택, 주문 확정, 겹친 자리, 자리 �
   expect((await request.post(`/api/sessions/${a}/start`)).status()).toBe(404);
   expect((await request.post(`/api/sessions/${a}/pay`)).status()).toBe(404);
   expect((await request.post(`/api/sessions/${a}/depart`)).status()).toBe(409);
-  await ticket("좌석 02 오렌지 + 홍차 + 레몬즙 레몬슬라이스 조리 시작").click();
+  await ticket("좌석 02 소네트 블랙 조리 시작").click();
   await expect(button(`좌석 2, 조리 중, 주문 #${a}`)).toBeVisible({ timeout: 8000 });
 
   // 조리 중 자리 이동: 2번을 빼고 9번을 넣으면 그 손님만 9번으로 옮긴다.
@@ -243,19 +236,19 @@ test("두 브라우저의 자리 선택, 주문 확정, 겹친 자리, 자리 �
   await expect(button(`좌석 9, 조리 중, 주문 #${a}`)).toBeVisible(slow);
   await expect(button("좌석 2, 선택 가능")).toBeVisible();
   expect((await find(a))!.seats).toEqual([9, 7, 13]);
-  await expect(ticket("좌석 09 오렌지 + 홍차 + 레몬즙 레몬슬라이스 조리 완료")).toBeVisible({ timeout: 8000 });
+  await expect(ticket("좌석 09 소네트 블랙 조리 완료")).toBeVisible({ timeout: 8000 });
   await expect(kitchen.getByText("좌석 02")).toHaveCount(0);
   const stale = await request.post(`/api/sessions/${a}/move`, { data: { from: [2, 7, 13], seats: [2, 7, 10] } });
   expect(stale.status()).toBe(409);
 
-  await ticket("좌석 09 오렌지 + 홍차 + 레몬즙 레몬슬라이스 조리 완료").click();
+  await ticket("좌석 09 소네트 블랙 조리 완료").click();
   await expect(kitchen.getByText("조리 완료 1 / 3").first()).toBeVisible({ timeout: 8000 });
   await expect(button(`좌석 9, 조리 중, 주문 #${a}`)).toBeVisible();
   expect((await request.post(`/api/sessions/${a}/depart`)).status()).toBe(409);
-  await ticket("좌석 07 자몽 + 레몬즙 레몬슬라이스 없음 조리 시작").click();
-  await ticket("좌석 07 자몽 + 레몬즙 레몬슬라이스 없음 조리 완료").click();
-  await ticket("테이블 T1 오렌지 + 레몬즙 레몬슬라이스 없음 조리 시작").click();
-  await ticket("테이블 T1 오렌지 + 레몬즙 레몬슬라이스 없음 조리 완료").click();
+  await ticket("좌석 07 르누아르 드 자몽 조리 시작").click();
+  await ticket("좌석 07 르누아르 드 자몽 조리 완료").click();
+  await ticket("테이블 T1 페르시안 오렌지 조리 시작").click();
+  await ticket("테이블 T1 페르시안 오렌지 조리 완료").click();
   const row = button(`주문 #${a}, 3명, 좌석 7, 9번, T1, 식사 중`);
   await expect(row).toBeVisible({ timeout: 8000 });
   const dining = await state();
@@ -278,8 +271,7 @@ test("두 브라우저의 자리 선택, 주문 확정, 겹친 자리, 자리 �
   await button("주문 내역").click();
   const record = page.locator("details").filter({ hasText: `#${a} · 7, 9번, T1` });
   await record.locator("summary").click();
-  await expect(record.getByText("+ 레몬슬라이스")).toBeVisible();
-  await expect(record.getByText("레몬슬라이스 없음")).toHaveCount(2);
+  await expect(record.getByText("레몬슬라이스")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
