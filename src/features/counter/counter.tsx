@@ -169,10 +169,6 @@ export function Counter({ state, mutate, busy, offline }: {
             onClick={() => show({ kind: "history" }, "history")}>
             <ReceiptText />결제 내역
           </Button>
-          <Button type="button" size="lg" id="new-order" disabled={!state || !!move}
-            onClick={() => { setCount(2); show({ kind: "guests" }, "new-order"); }}>
-            <Plus />새 주문
-          </Button>
         </div>
       </div>
       <Statistics state={state} />
@@ -190,8 +186,14 @@ export function Counter({ state, mutate, busy, offline }: {
           save: saveMove,
           cancel: endMove,
         } : undefined} />
-        <OrderList state={state} disabled={!!move} open={openOrder}
-          depart={(id, elementId) => show({ kind: "depart", id }, elementId)} />
+        <div className="side-column">
+          <OrderList state={state} disabled={!!move} open={openOrder}
+            depart={(id, elementId) => show({ kind: "depart", id }, elementId)} />
+          <Button type="button" id="new-order" className="new-order-button" disabled={!state || !!move}
+            onClick={() => { setCount(2); show({ kind: "guests" }, "new-order"); }}>
+            <Plus />새 주문
+          </Button>
+        </div>
       </div>
 
       <Dialog open={detail || panel?.kind === "guests" || panel?.kind === "history" || panel?.kind === "receipt"}
