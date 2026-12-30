@@ -25,14 +25,13 @@ function place(seat: number) {
 }
 
 const barSeats = seatNumbers.slice(0, barSeatCount);
-// T1·T2는 바 오른쪽에 가로로, T3·T4는 바 아래에 세로로 놓는다.
-const sideTables = [1, 2];
-const frontTables = Array.from({ length: tableCount - sideTables.length }, (_, index) => index + 3);
+// 가장 왼쪽부터 시계 반대 방향: T1은 바 왼쪽, T2·T3은 바 아래, T4는 바 오른쪽.
+const tablePlaces = ["left", "front-left", "front-right", "right"];
+const tables = Array.from({ length: tableCount }, (_, index) => index + 1);
 
 // 다음 번호 좌석이 놓인 방향. 4→5, 8→9는 모서리를 대각선으로 건넌다.
 function towardNext(seat: number) {
-  const table = tableOf(seat);
-  if (table) return sideTables.includes(table) ? "right" : "down";
+  if (tableOf(seat)) return "down";
   if (seat === 4) return "down-right";
   if (seat === 8) return "up-right";
   return seat < 4 ? "down" : seat < 8 ? "right" : "up";
@@ -118,7 +117,7 @@ export function Bar({ state, move, open, picked, pick }: {
 
   const tableCard = (table: number) => (
     <div key={table} className="bar-table" role="group" aria-label={"테이블 T" + table}
-      data-layout={sideTables.includes(table) ? "side" : "front"}>
+      data-place={tablePlaces[table - 1]}>
       <b aria-hidden>T{table}</b>
       <div className="table-seats">{tableSeats(table).map((seat) => stool(seat))}</div>
     </div>
@@ -158,8 +157,7 @@ export function Bar({ state, move, open, picked, pick }: {
                 </div>
               </div>
             </div>
-            <div className="side-tables">{sideTables.map(tableCard)}</div>
-            <div className="front-tables">{frontTables.map(tableCard)}</div>
+            {tables.map(tableCard)}
           </div>
         </section>
         <div className="legend">

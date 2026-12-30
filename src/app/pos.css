@@ -90,21 +90,20 @@ kbd {
   border-radius: var(--radius);
   padding: clamp(14px,1.8vw,28px);
 }
-/* 바 오른쪽에 T1·T2, 아래에 T3·T4 */
+/* 바 왼쪽에 T1, 아래에 T2·T3, 오른쪽에 T4. 가운데 6열은 바의 좌석 열과 맞춘다. */
 .floor {
   --gap: 14px;
   --band: 5px;
   --counter: 22px;
   display: grid;
-  grid-template-columns: minmax(0,6fr) minmax(0,2fr);
-  grid-template-areas: "bar side" "front .";
-  gap: calc(var(--gap) * 2);
+  grid-template-columns: minmax(0,1.25fr) repeat(6, minmax(0,1fr)) minmax(0,1.25fr);
+  gap: calc(var(--gap) * 2) var(--gap);
   isolation: isolate;
 }
-.side-tables { grid-area: side; display: flex; flex-direction: column; justify-content: space-around; padding-bottom: 12%; }
-.front-tables { grid-area: front; display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: var(--gap); }
-.bar-table[data-layout=front]:first-child { grid-column: 2; }
-.bar-table[data-layout=front]:last-child { grid-column: 5; }
+.bar-table[data-place=left] { grid-area: 1 / 1; align-self: center; margin-right: var(--gap); }
+.bar-table[data-place=front-left] { grid-area: 2 / 3; }
+.bar-table[data-place=front-right] { grid-area: 2 / 6; }
+.bar-table[data-place=right] { grid-area: 1 / 8; align-self: center; margin-left: var(--gap); }
 .bar-table {
   display: flex;
   flex-direction: column;
@@ -116,10 +115,9 @@ kbd {
   border-radius: 20px;
 }
 .table-seats { display: grid; gap: var(--gap); grid-auto-rows: clamp(68px, 9vh, 84px); }
-.bar-table[data-layout=side] .table-seats { grid-template-columns: repeat(2, minmax(0,1fr)); }
 /* ㄷ자 바: 1·6열의 1~4행은 옆 좌석, 5행의 2~5열은 앞줄, 가운데는 카운터에 둘러싸인 조리 공간 */
 .bar {
-  grid-area: bar;
+  grid-area: 1 / 2 / auto / 8;
   display: grid;
   grid-template-columns: repeat(6, minmax(0,1fr));
   grid-template-rows: repeat(5, clamp(76px, 9vh, 96px));
@@ -286,11 +284,9 @@ kbd {
   .stat .icon-box { display: none; }
   .bar-card { --card-spacing: 8px; }
   .blueprint { padding: 5px; }
-  .floor { --band-radius: 12px; --gap: 8px; --band: 2.5px; --counter: 8px; grid-template-columns: repeat(2, minmax(0,1fr)); grid-template-areas: "bar bar" "side side" "front front"; }
-  .bar { grid-template-rows: repeat(5, 68px); }
-  .side-tables { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--gap); padding: 0; }
-  .front-tables { grid-template-columns: repeat(2, minmax(0,1fr)); }
-  .bar-table[data-layout=front]:is(:first-child, :last-child) { grid-column: auto; }
+  .floor { --band-radius: 12px; --gap: 8px; --band: 2.5px; --counter: 8px; grid-template-columns: repeat(4, minmax(0,1fr)); }
+  .bar { grid-area: 1 / 1 / auto / -1; grid-template-rows: repeat(5, 68px); }
+  .bar-table[data-place] { grid-area: 2 / auto; margin: 0; }
   .bar-table { padding: 6px; border-radius: 14px; }
   .table-seats { grid-auto-rows: 56px; }
   .bar-counter { border-radius: 0 0 16px 16px; }
